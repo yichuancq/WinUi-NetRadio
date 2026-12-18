@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Application
+    x:Class="WinUi_NetRadio.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="using:WinUi_NetRadio.Converters">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- 明暗主题分别提供界面基础色；切换主题时由 WinUI 自动重新解析 ThemeResource。 -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="CanvasBrush" Color="#F3F6FA" />
+                    <SolidColorBrush x:Key="SidebarBrush" Color="#FAFBFD" />
+                    <SolidColorBrush x:Key="RootBrush" Color="#F7F9FC" />
+                    <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="CardHoverBrush" Color="#EEF3F9" />
+                    <SolidColorBrush x:Key="BorderBrush" Color="#DEE5EF" />
+                    <SolidColorBrush x:Key="TextBrush" Color="#172033" />
+                    <SolidColorBrush x:Key="MutedTextBrush" Color="#64748B" />
+                    <SolidColorBrush x:Key="SubtleBrush" Color="#EAF0F6" />
+                    <SolidColorBrush x:Key="StageBrush" Color="#F0F4F8" />
+                    <SolidColorBrush x:Key="PlayerBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="DiscMetalBrush" Color="#D9DEE7" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="CanvasBrush" Color="#0D111A" />
+                    <SolidColorBrush x:Key="SidebarBrush" Color="#111722" />
+                    <SolidColorBrush x:Key="RootBrush" Color="#141923" />
+                    <SolidColorBrush x:Key="CardBrush" Color="#1B2230" />
+                    <SolidColorBrush x:Key="CardHoverBrush" Color="#232C3B" />
+                    <SolidColorBrush x:Key="BorderBrush" Color="#2A3342" />
+                    <SolidColorBrush x:Key="TextBrush" Color="#F2F5F9" />
+                    <SolidColorBrush x:Key="MutedTextBrush" Color="#94A3B8" />
+                    <SolidColorBrush x:Key="SubtleBrush" Color="#242D3B" />
+                    <SolidColorBrush x:Key="StageBrush" Color="#181F2A" />
+                    <SolidColorBrush x:Key="PlayerBrush" Color="#111722" />
+                    <SolidColorBrush x:Key="DiscMetalBrush" Color="#AEB6C2" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!-- 强调色画刷实例保持不动，ThemeService 只修改其 Color，从而实时更新所有引用。 -->
+            <SolidColorBrush x:Key="AccentBrush" Color="#3D8BFD" />
+            <SolidColorBrush x:Key="AccentSoftBrush" Color="#283D8BFD" />
+            <SolidColorBrush x:Key="AccentBorderBrush" Color="#733D8BFD" />
+            <SolidColorBrush x:Key="StageAccentBrush" Color="#1C3D8BFD" />
+            <SolidColorBrush x:Key="StarBrush" Color="#FBBF24" />
+            <SolidColorBrush x:Key="WhiteBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TransparentBrush" Color="Transparent" />
+            <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+
+            <!-- 以下为工具栏、导航、卡片和播放按钮共用的样式。 -->
+            <Style x:Key="IconButtonStyle" TargetType="Button">
+                <Setter Property="Width" Value="40" />
+                <Setter Property="Height" Value="40" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Background" Value="{ThemeResource CardBrush}" />
+                <Setter Property="Foreground" Value="{ThemeResource MutedTextBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource BorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="10" />
+            </Style>
+
+            <Style x:Key="NavigationButtonStyle" TargetType="Button">
+                <Setter Property="MinHeight" Value="38" />
+                <Setter Property="Padding" Value="12,8" />
+                <Setter Property="Margin" Value="0,1" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Foreground" Value="{ThemeResource MutedTextBrush}" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+            </Style>
+
+            <Style x:Key="CardButtonStyle" TargetType="Button">
+                <Setter Property="Padding" Value="12" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="VerticalAlignment" Value="Stretch" />
+            </Style>
+
+            <Style x:Key="SwatchButtonStyle" TargetType="Button">
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            </Style>
+
+            <Style x:Key="PlayButtonStyle" TargetType="Button">
+                <Setter Property="Width" Value="52" />
+                <Setter Property="Height" Value="52" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Background" Value="{ThemeResource AccentBrush}" />
+                <Setter Property="Foreground" Value="{ThemeResource WhiteBrush}" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid>
+                                <Ellipse x:Name="Disc" Fill="{TemplateBinding Background}" />
+                                <ContentPresenter
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Content="{TemplateBinding Content}" />
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="Disc" Storyboard.TargetProperty="Opacity" To="0.84" Duration="0:0:0.12" />
+                                            </Storyboard>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="Disc" Storyboard.TargetProperty="Opacity" To="0.68" Duration="0" />
+                                            </Storyboard>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="Disc" Storyboard.TargetProperty="Opacity" To="0.3" Duration="0" />
+                                            </Storyboard>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="18" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{ThemeResource TextBrush}" />
+            </Style>
+
+            <Style x:Key="SectionDescriptionStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="LineHeight" Value="20" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Foreground" Value="{ThemeResource MutedTextBrush}" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
