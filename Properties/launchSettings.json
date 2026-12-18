@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "WinUi-NetRadio (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "WinUi-NetRadio (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

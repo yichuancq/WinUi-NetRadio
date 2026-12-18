@@ -1,0 +1,656 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="WinUi_NetRadio.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    xmlns:models="using:WinUi_NetRadio.Models"
+    Background="{ThemeResource CanvasBrush}"
+    FontFamily="Microsoft YaHei UI">
+
+    <!-- 根布局：左侧导航跨两行，右侧上方为页面内容、下方为固定播放栏。 -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{x:Bind ViewModel.SidebarWidth, Mode=OneWay}" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 导航侧栏：宽度由 ViewModel 控制，收起时仅保留主工具栏中的入口。 -->
+        <Grid
+            Grid.RowSpan="2"
+            Background="{ThemeResource SidebarBrush}"
+            BorderBrush="{ThemeResource BorderBrush}"
+            BorderThickness="0,0,1,0"
+            Visibility="{x:Bind ViewModel.IsSidebarOpen, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- 品牌区固定在顶部，不随国家列表滚动。 -->
+            <StackPanel Margin="18,18,18,20" Orientation="Horizontal" Spacing="12">
+                <Border Width="42" Height="42" CornerRadius="12" Background="{ThemeResource AccentSoftBrush}">
+                    <Image Source="ms-appx:///Assets/NetRadioLogo.png" Stretch="Uniform" Margin="5" />
+                </Border>
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="NetRadio" FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" />
+                    <TextBlock Text="免费流媒体 · 634 个电台" FontSize="10" Foreground="{ThemeResource MutedTextBrush}" />
+                </StackPanel>
+            </StackPanel>
+
+            <Button Grid.Row="1" Click="AllStations_Click" Style="{StaticResource NavigationButtonStyle}" Margin="12,0,12,12">
+                <Grid>
+                    <Border
+                        Margin="-7,-5"
+                        CornerRadius="8"
+                        Background="{ThemeResource AccentSoftBrush}"
+                        Visibility="{x:Bind ViewModel.IsAllSelected, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon Glyph="&#xE8A9;" FontSize="15" Foreground="{ThemeResource AccentBrush}" />
+                        <TextBlock Text="所有电台" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Grid>
+            </Button>
+
+            <!-- 大洲使用 Expander 折叠；国家按钮点击后按 ISO2 国家代码筛选电台。 -->
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="12,0,8,16">
+                <ItemsControl ItemsSource="{x:Bind ViewModel.Continents, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:ContinentGroup">
+                            <controls:Expander
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Header="{x:Bind Name}"
+                                IsExpanded="{x:Bind IsExpanded, Mode=TwoWay}"
+                                FontSize="12">
+                                <ItemsControl ItemsSource="{x:Bind Countries}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:CountryOption">
+                                            <Button Click="Country_Click" Tag="{Binding}" Style="{StaticResource NavigationButtonStyle}">
+                                                <Grid>
+                                                    <Border
+                                                        Margin="-7,-4"
+                                                        CornerRadius="7"
+                                                        Background="{ThemeResource AccentSoftBrush}"
+                                                        Visibility="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                    <Grid ColumnSpacing="8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="4" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border
+                                                            Width="3"
+                                                            Height="16"
+                                                            CornerRadius="2"
+                                                            Background="{ThemeResource AccentBrush}"
+                                                            Visibility="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{ThemeResource TextBrush}"
+                                                            Text="{x:Bind Name}"
+                                                            TextTrimming="CharacterEllipsis" />
+                                                    </Grid>
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </controls:Expander>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- 首页：工具栏、错误提示、黑胶舞台和可滚动电台网格。 -->
+        <Grid
+            Grid.Column="1"
+            Background="{ThemeResource RootBrush}"
+            Visibility="{x:Bind ViewModel.IsHomeVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid Padding="20,12" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button Click="SidebarToggle_Click" Style="{StaticResource IconButtonStyle}" ToolTipService.ToolTip="展开或收起导航">
+                    <FontIcon Glyph="&#xE700;" FontSize="16" />
+                </Button>
+                <!-- 搜索文本双向绑定，输入变化时立即刷新当前国家或收藏列表。 -->
+                <Border
+                    Grid.Column="1"
+                    Height="40"
+                    MaxWidth="520"
+                    HorizontalAlignment="Left"
+                    Width="460"
+                    Background="{ThemeResource CardBrush}"
+                    BorderBrush="{ThemeResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="20">
+                    <Grid Margin="14,0" ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE721;" FontSize="14" Foreground="{ThemeResource MutedTextBrush}" VerticalAlignment="Center" />
+                        <TextBox
+                            x:Name="SearchBox"
+                            Grid.Column="1"
+                            Padding="0"
+                            VerticalAlignment="Stretch"
+                            VerticalContentAlignment="Center"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            FontSize="13"
+                            PlaceholderText="筛选、搜索电台、国家或流派…"
+                            Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <Button Click="Theme_Click" Style="{StaticResource IconButtonStyle}" ToolTipService.ToolTip="切换明暗主题">
+                        <FontIcon Glyph="{x:Bind ViewModel.ThemeGlyph, Mode=OneWay}" FontSize="16" />
+                    </Button>
+                    <Button Click="Favorites_Click" Style="{StaticResource IconButtonStyle}" ToolTipService.ToolTip="我的收藏">
+                        <Grid Width="40" Height="40">
+                            <FontIcon Glyph="&#xE734;" FontSize="17" Foreground="{ThemeResource StarBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Border
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                MinWidth="17"
+                                Height="17"
+                                Padding="3,0"
+                                CornerRadius="9"
+                                Background="{ThemeResource AccentBrush}"
+                                Visibility="{x:Bind ViewModel.HasFavorites, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <TextBlock Text="{x:Bind ViewModel.FavoriteCountText, Mode=OneWay}" FontSize="9" Foreground="{ThemeResource WhiteBrush}" HorizontalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                    </Button>
+                    <Button Click="Settings_Click" Style="{StaticResource IconButtonStyle}" ToolTipService.ToolTip="设置">
+                        <SymbolIcon Symbol="Setting" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- 媒体加载或播放失败时在此显示具体原因。 -->
+            <InfoBar
+                Grid.Row="1"
+                Margin="20,0,20,6"
+                Severity="Error"
+                Title="播放提示"
+                Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                IsClosable="False" />
+
+            <!-- 黑胶舞台不参与电台列表滚动；唱片、封面和唱臂共用当前播放状态。 -->
+            <Border
+                Grid.Row="2"
+                Height="230"
+                Background="{ThemeResource StageBrush}"
+                BorderBrush="{ThemeResource BorderBrush}"
+                BorderThickness="0,0,0,1">
+                <Grid>
+                    <Rectangle Fill="{ThemeResource StageAccentBrush}" />
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
+                        <Grid Width="138" Height="138" HorizontalAlignment="Center">
+                            <Ellipse Fill="#28000000" Width="130" Height="130" VerticalAlignment="Bottom" Margin="0,0,0,1" />
+                            <!-- 代码后置通过 RotateTransform 驱动整盘旋转，封面也会随唱片转动。 -->
+                            <Grid x:Name="VinylDisc" Width="138" Height="138" RenderTransformOrigin="0.5,0.5">
+                                <Grid.RenderTransform>
+                                    <RotateTransform x:Name="VinylRotation" />
+                                </Grid.RenderTransform>
+                                <Ellipse Fill="{x:Bind ViewModel.VinylBrush, Mode=OneWay}" Stroke="#25FFFFFF" StrokeThickness="1" />
+                                <Ellipse Width="126" Height="126" Stroke="{x:Bind ViewModel.GrooveBrush, Mode=OneWay}" StrokeThickness="1" />
+                                <Ellipse Width="114" Height="114" Stroke="{x:Bind ViewModel.GrooveBrush, Mode=OneWay}" StrokeThickness="1" />
+                                <Ellipse Width="102" Height="102" Stroke="{x:Bind ViewModel.GrooveBrush, Mode=OneWay}" StrokeThickness="1" />
+                                <Ellipse Width="90" Height="90" Stroke="{x:Bind ViewModel.GrooveBrush, Mode=OneWay}" StrokeThickness="1" />
+                                <Ellipse Width="78" Height="78" Stroke="{x:Bind ViewModel.GrooveBrush, Mode=OneWay}" StrokeThickness="1" />
+                                <Ellipse Width="62" Height="62" Fill="{ThemeResource AccentBrush}" Stroke="{ThemeResource BorderBrush}" StrokeThickness="3" />
+                                <Ellipse Width="56" Height="56">
+                                    <Ellipse.Fill>
+                                        <ImageBrush ImageSource="{x:Bind ViewModel.CurrentStation.ArtworkImage, Mode=OneWay}" Stretch="UniformToFill" />
+                                    </Ellipse.Fill>
+                                </Ellipse>
+                                <FontIcon
+                                    Glyph="&#xE8D6;"
+                                    FontSize="20"
+                                    Foreground="{ThemeResource WhiteBrush}"
+                                    Visibility="{x:Bind ViewModel.HasCurrentStation, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Inverse}" />
+                                <Ellipse Width="7" Height="7" Fill="{ThemeResource StageBrush}" />
+                            </Grid>
+
+                            <!-- 唱臂只负责视觉表现，不拦截电台卡片或播放控件的鼠标事件。 -->
+                            <Grid Visibility="{x:Bind ViewModel.ShowTonearm, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" IsHitTestVisible="False">
+                                <Border
+                                    Width="22"
+                                    Height="24"
+                                    Margin="5,0,0,0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top"
+                                    CornerRadius="5"
+                                    Background="{ThemeResource DiscMetalBrush}" />
+                                <Ellipse Width="10" Height="10" Margin="11,7,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Fill="#555C66" />
+                                <Grid
+                                    Width="10"
+                                    Height="92"
+                                    Margin="11,20,0,0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top"
+                                    RenderTransformOrigin="0.5,0">
+                                    <Grid.RenderTransform>
+                                        <RotateTransform x:Name="TonearmRotation" Angle="28" />
+                                    </Grid.RenderTransform>
+                                    <Border Width="5" Height="70" CornerRadius="2" VerticalAlignment="Top" Background="{ThemeResource DiscMetalBrush}" />
+                                    <Border Width="15" Height="21" CornerRadius="3" VerticalAlignment="Bottom" Background="#515762" />
+                                </Grid>
+                            </Grid>
+                        </Grid>
+                        <TextBlock
+                            MaxWidth="620"
+                            Margin="16,3,16,0"
+                            HorizontalAlignment="Center"
+                            FontSize="15"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource TextBrush}"
+                            Text="{x:Bind ViewModel.StageTitle, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            MaxWidth="660"
+                            Margin="16,0"
+                            HorizontalAlignment="Center"
+                            FontSize="11"
+                            Foreground="{ThemeResource MutedTextBrush}"
+                            Text="{x:Bind ViewModel.StageSubtitle, Mode=OneWay}"
+                            TextAlignment="Center"
+                            TextTrimming="CharacterEllipsis"
+                            MaxLines="2"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="3" Margin="20,14,20,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid>
+                    <TextBlock Text="{x:Bind ViewModel.SectionTitle, Mode=OneWay}" Style="{StaticResource SectionTitleStyle}" FontSize="16" />
+                    <TextBlock Text="{x:Bind ViewModel.StationCountSummary, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="{ThemeResource MutedTextBrush}" />
+                </Grid>
+                <TextBlock Grid.Row="1" Margin="0,3,0,10" FontSize="11" Foreground="{ThemeResource MutedTextBrush}" Text="点击卡片立即播放 · 星标收藏 · 最多显示 200 个结果" />
+
+                <Grid
+                    Grid.Row="2"
+                    Visibility="{x:Bind ViewModel.HasVisibleStations, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Inverse}">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" MaxWidth="420">
+                        <ProgressRing IsActive="{x:Bind ViewModel.IsCatalogLoading, Mode=OneWay}" Width="34" Height="34" HorizontalAlignment="Center" />
+                        <FontIcon Glyph="&#xE8D6;" FontSize="34" Foreground="{ThemeResource AccentBrush}" HorizontalAlignment="Center" />
+                        <TextBlock Text="{x:Bind ViewModel.EmptyHint, Mode=OneWay}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource MutedTextBrush}" />
+                    </StackPanel>
+                </Grid>
+
+                <!--
+                    使用 GridView.ItemClick 直接取得 ClickedItem，点击任意卡片区域都会选台并自动播放。
+                    ItemsWrapGrid 的列宽在代码后置中随可用宽度调整，保持一至三列布局。
+                -->
+                <GridView
+                    x:Name="StationGridView"
+                    Grid.Row="2"
+                    Padding="0,0,4,18"
+                    ItemsSource="{x:Bind ViewModel.Stations, Mode=OneWay}"
+                    IsItemClickEnabled="True"
+                    ItemClick="StationGridView_ItemClick"
+                    SelectionMode="None"
+                    SizeChanged="StationGridView_SizeChanged"
+                    Background="Transparent"
+                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                    Visibility="{x:Bind ViewModel.HasVisibleStations, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <GridView.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ItemsWrapGrid Orientation="Horizontal" ItemHeight="112" />
+                        </ItemsPanelTemplate>
+                    </GridView.ItemsPanel>
+                    <GridView.ItemContainerStyle>
+                        <Style TargetType="GridViewItem">
+                            <Setter Property="MinWidth" Value="0" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Margin" Value="0" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                        </Style>
+                    </GridView.ItemContainerStyle>
+                    <GridView.ItemTemplate>
+                            <DataTemplate x:DataType="models:RadioStation">
+                                <Grid MinHeight="102" Margin="0,0,10,10" ToolTipService.ToolTip="{x:Bind Name}">
+                                    <Border Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource BorderBrush}" BorderThickness="1" CornerRadius="10" />
+                                    <Grid Margin="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="50" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid Width="48" Height="64" VerticalAlignment="Top">
+                                            <Border Height="48" VerticalAlignment="Top" Background="{ThemeResource SubtleBrush}" CornerRadius="7">
+                                                <TextBlock Text="{x:Bind Monogram}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{ThemeResource AccentBrush}" />
+                                            </Border>
+                                            <Image Height="48" VerticalAlignment="Top" Source="{x:Bind ArtworkImage}" Stretch="UniformToFill" />
+                                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,34,3,0" Padding="4,1" CornerRadius="3" Background="#B0000000">
+                                                <TextBlock Text="LIVE" FontSize="7" FontWeight="Bold" Foreground="{ThemeResource WhiteBrush}" />
+                                            </Border>
+                                        </Grid>
+                                        <StackPanel Grid.Column="1" Margin="10,0,22,0" VerticalAlignment="Top" Spacing="3">
+                                            <TextBlock Text="{x:Bind DisplayName}" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" MaxLines="2" TextWrapping="Wrap" />
+                                            <TextBlock Text="{x:Bind ProviderLine}" FontSize="9" FontWeight="SemiBold" Foreground="{ThemeResource AccentBrush}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{x:Bind DetailLine}" FontSize="10" Foreground="{ThemeResource MutedTextBrush}" TextTrimming="CharacterEllipsis" MaxLines="2" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <!-- 收藏按钮独立处理点击，不依赖卡片选台事件。 -->
+                                    <Button
+                                        Click="Favorite_Click"
+                                        Tag="{Binding}"
+                                        Width="28"
+                                        Height="28"
+                                        Margin="0,6,6,0"
+                                        Padding="0"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        CornerRadius="6"
+                                        ToolTipService.ToolTip="添加或取消收藏">
+                                        <Grid>
+                                            <FontIcon Glyph="&#xE734;" FontSize="14" Foreground="{ThemeResource MutedTextBrush}" />
+                                            <FontIcon Glyph="&#xE735;" FontSize="14" Foreground="{ThemeResource StarBrush}" Visibility="{x:Bind IsFavorite, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        </Grid>
+                                    </Button>
+                                    <!-- 当前电台的高亮描边不响应鼠标，避免遮挡卡片点击。 -->
+                                    <Border
+                                        BorderBrush="{ThemeResource AccentBrush}"
+                                        BorderThickness="2"
+                                        CornerRadius="10"
+                                        IsHitTestVisible="False"
+                                        Visibility="{x:Bind IsCurrent, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                </Grid>
+                            </DataTemplate>
+                    </GridView.ItemTemplate>
+                </GridView>
+            </Grid>
+        </Grid>
+
+        <!-- 设置页：与首页共用同一个 ViewModel，修改后立即反映到主界面并写入本地设置。 -->
+        <Grid
+            Grid.Column="1"
+            Background="{ThemeResource RootBrush}"
+            Visibility="{x:Bind ViewModel.IsSettingsVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid Padding="20,12" ColumnSpacing="12" BorderBrush="{ThemeResource BorderBrush}" BorderThickness="0,0,0,1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button Click="BackHome_Click" Style="{StaticResource IconButtonStyle}" ToolTipService.ToolTip="返回">
+                    <SymbolIcon Symbol="Back" />
+                </Button>
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="设置" FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" />
+            </Grid>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="28,24,28,30" Spacing="26" MaxWidth="920" HorizontalAlignment="Left">
+                    <!-- 主题色包含最近使用记录和完整色板。 -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="主题色" Style="{StaticResource SectionTitleStyle}" FontSize="15" />
+                        <TextBlock Text="强调色会用于导航、播放按钮、选中描边和收藏标记，并同时适配明暗主题。" Style="{StaticResource SectionDescriptionStyle}" />
+                        <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasRecentAccents, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <TextBlock Text="最近使用的颜色" Margin="0,6,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource MutedTextBrush}" />
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.RecentAccents, Mode=OneWay}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ColorOption">
+                                        <Button Click="AccentColor_Click" Tag="{Binding}" Width="40" Height="40" Margin="0,0,8,8" Style="{StaticResource SwatchButtonStyle}" ToolTipService.ToolTip="{x:Bind Hex}">
+                                            <Grid>
+                                                <Border Background="{x:Bind Brush}" CornerRadius="7" />
+                                                <Border BorderBrush="{ThemeResource TextBrush}" BorderThickness="2" CornerRadius="7" Visibility="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                <FontIcon Glyph="&#xE73E;" FontSize="15" Foreground="{ThemeResource WhiteBrush}" Visibility="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.AccentPalette, Mode=OneWay}" Margin="0,6,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:ColorOption">
+                                    <Button Click="AccentColor_Click" Tag="{Binding}" Width="58" Height="58" Margin="0,0,6,6" Style="{StaticResource SwatchButtonStyle}" ToolTipService.ToolTip="{x:Bind Hex}">
+                                        <Grid>
+                                            <Border Background="{x:Bind Brush}" CornerRadius="7" />
+                                            <Border BorderBrush="{ThemeResource TextBrush}" BorderThickness="2" CornerRadius="7" Visibility="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            <FontIcon Glyph="&#xE73E;" FontSize="16" Foreground="{ThemeResource WhiteBrush}" Visibility="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- 唱片颜色与转速只改变外观，不影响媒体播放状态。 -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="唱片底片颜色" Style="{StaticResource SectionTitleStyle}" FontSize="15" />
+                        <TextBlock Text="设置主舞台黑胶唱片的底色，唱片封面与沟槽会保留。" Style="{StaticResource SectionDescriptionStyle}" />
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.VinylColors, Mode=OneWay}" Margin="0,6,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:VinylColorOption">
+                                    <Button Click="VinylColor_Click" Tag="{Binding}" Width="70" Height="72" Margin="0,0,8,0" Padding="4" Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource BorderBrush}" BorderThickness="1" CornerRadius="10">
+                                        <Grid>
+                                            <Border Margin="-4" CornerRadius="10" BorderBrush="{ThemeResource AccentBrush}" BorderThickness="2" Visibility="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            <StackPanel VerticalAlignment="Center" Spacing="5">
+                                                <Ellipse Width="24" Height="24" Fill="{x:Bind Brush}" Stroke="{ThemeResource BorderBrush}" HorizontalAlignment="Center" />
+                                                <TextBlock Text="{x:Bind Label}" HorizontalAlignment="Center" FontSize="11" Foreground="{ThemeResource TextBrush}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="唱片旋转速度" Style="{StaticResource SectionTitleStyle}" FontSize="15" />
+                        <TextBlock Text="默认速度模拟 33⅓ 转黑胶；也可以切换为慢速或快速。" Style="{StaticResource SectionDescriptionStyle}" />
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.SpeedOptions, Mode=OneWay}" Margin="0,6,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:SpinSpeedOption">
+                                    <Button Click="SpinSpeed_Click" Tag="{Binding}" Width="86" Height="34" Margin="0,0,4,0" Padding="0" Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource BorderBrush}" BorderThickness="1" CornerRadius="17">
+                                        <Grid>
+                                            <Border CornerRadius="17" Background="{ThemeResource AccentSoftBrush}" Visibility="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            <TextBlock Text="{x:Bind Label}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" Foreground="{ThemeResource TextBrush}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="显示唱臂" Style="{StaticResource SectionTitleStyle}" FontSize="15" />
+                        <TextBlock Text="播放时唱臂会移动到唱片上方，暂停后抬起。" Style="{StaticResource SectionDescriptionStyle}" />
+                        <ToggleSwitch IsOn="{x:Bind ViewModel.ShowTonearm, Mode=TwoWay}" OnContent="是" OffContent="否" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="显示示波器" Style="{StaticResource SectionTitleStyle}" FontSize="15" />
+                        <TextBlock Text="在底部播放栏显示随播放状态变化的示意电平动画。" Style="{StaticResource SectionDescriptionStyle}" />
+                        <ToggleSwitch IsOn="{x:Bind ViewModel.ShowSpectrum, Mode=TwoWay}" OnContent="是" OffContent="否" />
+                    </StackPanel>
+
+                    <Border Padding="14" Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource BorderBrush}" BorderThickness="1" CornerRadius="10">
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="关于 NetRadio" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.CatalogSummary, Mode=OneWay}" Style="{StaticResource SectionDescriptionStyle}" />
+                            <TextBlock Text="C# · WinUI 3 · Windows MediaPlayer；支持公开 HTTP 直播流及系统可解码的 HLS。" Style="{StaticResource SectionDescriptionStyle}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- 收听历史：点击记录可回到首页并重新播放，也支持单条删除和全部清空。 -->
+        <Grid
+            Grid.Column="1"
+            Background="{ThemeResource RootBrush}"
+            Visibility="{x:Bind ViewModel.IsHistoryVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid Padding="20,12" ColumnSpacing="12" BorderBrush="{ThemeResource BorderBrush}" BorderThickness="0,0,0,1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button Click="BackHome_Click" Style="{StaticResource IconButtonStyle}" ToolTipService.ToolTip="返回">
+                    <SymbolIcon Symbol="Back" />
+                </Button>
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="收听记录" FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" />
+                <Button Grid.Column="2" Click="ClearHistory_Click" IsEnabled="{x:Bind ViewModel.HasHistory, Mode=OneWay}" Content="清空全部" FontSize="12" />
+            </Grid>
+            <Grid Grid.Row="1" Margin="20,16,20,20">
+                <StackPanel
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    MaxWidth="420"
+                    Spacing="12"
+                    Visibility="{x:Bind ViewModel.IsHistoryEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <FontIcon Glyph="&#xE81C;" FontSize="38" Foreground="{ThemeResource AccentBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="暂无收听记录" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{ThemeResource TextBrush}" />
+                    <TextBlock Text="选择电台开始播放后，最近收听会按时间显示在这里。" TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource MutedTextBrush}" />
+                    <Button Click="BackHome_Click" Content="去挑选电台" HorizontalAlignment="Center" />
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{x:Bind ViewModel.HasHistory, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.History, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:ListenHistoryItem">
+                                <Grid MinHeight="66" Margin="0,0,0,8">
+                                    <Border Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource BorderBrush}" BorderThickness="1" CornerRadius="10" />
+                                    <Button Click="HistoryPlay_Click" Tag="{Binding}" Style="{StaticResource CardButtonStyle}" Padding="16,10" Margin="0,0,150,0">
+                                        <StackPanel VerticalAlignment="Center" Spacing="3">
+                                            <TextBlock Text="{x:Bind Name}" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{x:Bind Country}" FontSize="11" Foreground="{ThemeResource MutedTextBrush}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8" Margin="0,0,10,0">
+                                        <TextBlock Text="{x:Bind DisplayTime}" FontSize="10" Foreground="{ThemeResource MutedTextBrush}" VerticalAlignment="Center" />
+                                        <Button Click="HistoryDelete_Click" Tag="{Binding}" Width="32" Height="32" Padding="0" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="删除此条">
+                                            <FontIcon Glyph="&#xE74D;" FontSize="14" Foreground="{ThemeResource MutedTextBrush}" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <!-- 固定播放栏：左侧为当前电台，中间为电平/播放/音量，右侧进入历史记录。 -->
+        <Border Grid.Row="1" Grid.Column="1" Height="88" Background="{ThemeResource PlayerBrush}" BorderBrush="{ThemeResource BorderBrush}" BorderThickness="0,1,0,0">
+            <Grid Padding="20,12" ColumnSpacing="16">
+                <!-- 左右等宽使中间控制组始终以整个底部面板为参照居中，长台名通过省略号收缩。 -->
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="52" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="52" Height="52">
+                        <Border Background="{ThemeResource AccentSoftBrush}" CornerRadius="9">
+                            <FontIcon Glyph="&#xE8D6;" Foreground="{ThemeResource AccentBrush}" />
+                        </Border>
+                        <Image Source="{x:Bind ViewModel.CurrentStation.ArtworkImage, Mode=OneWay}" Stretch="UniformToFill" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                        <TextBlock Text="{x:Bind ViewModel.PlayerTitle, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind ViewModel.PlayerSubtitle, Mode=OneWay}" FontSize="10" Foreground="{ThemeResource MutedTextBrush}" TextTrimming="CharacterEllipsis" MaxLines="2" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" ColumnSpacing="18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- 电平为界面示意动画，并非对音频采样得到的真实频谱。 -->
+                    <StackPanel
+                        x:Name="SpectrumPanel"
+                        Width="148"
+                        Height="30"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Bottom"
+                        ToolTipService.ToolTip="示意电平（非实时音频频谱）"
+                        Visibility="{x:Bind ViewModel.ShowSpectrum, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                    <Button
+                        Grid.Column="1"
+                        Click="TogglePlay_Click"
+                        Style="{StaticResource PlayButtonStyle}"
+                        IsEnabled="{x:Bind ViewModel.HasCurrentStation, Mode=OneWay}"
+                        ToolTipService.ToolTip="{x:Bind ViewModel.PlayLabel, Mode=OneWay}">
+                        <FontIcon Glyph="{x:Bind ViewModel.PlayGlyph, Mode=OneWay}" FontSize="19" />
+                    </Button>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Button Click="Mute_Click" Width="32" Height="32" Padding="0" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="静音或取消静音">
+                            <FontIcon Glyph="{x:Bind ViewModel.VolumeGlyph, Mode=OneWay}" FontSize="15" Foreground="{ThemeResource MutedTextBrush}" />
+                        </Button>
+                        <!-- 滑块颜色由 App.xaml 中的 SliderThumbBackground / SliderTrackValueFill 统一管理。 -->
+                        <Slider
+                            Width="112"
+                            Minimum="0"
+                            Maximum="100"
+                            StepFrequency="1"
+                            Value="{x:Bind ViewModel.Volume, Mode=TwoWay}"
+                            VerticalAlignment="Center"
+                            ToolTipService.ToolTip="音量" />
+                    </StackPanel>
+                </Grid>
+
+                <Button Grid.Column="2" Click="History_Click" Style="{StaticResource IconButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTipService.ToolTip="收听记录">
+                    <FontIcon Glyph="&#xE81C;" FontSize="17" />
+                </Button>
+            </Grid>
+        </Border>
+    </Grid>
+</Page>

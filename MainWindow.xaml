@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="WinUi_NetRadio.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Title="NetRadio · 网络收音机"
+    mc:Ignorable="d">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <!-- 自定义标题栏位于首行，Frame 负责承载唯一的 MainPage。 -->
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TitleBar x:Name="AppTitleBar" Title="NetRadio · 免费网络收音机">
+            <TitleBar.IconSource>
+                <ImageIconSource ImageSource="Assets/NetRadioLogo.png" />
+            </TitleBar.IconSource>
+        </TitleBar>
+        <Frame x:Name="RootFrame" Grid.Row="1" />
+    </Grid>
+</Window>
