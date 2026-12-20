@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using WinUi_NetRadio.Models;
@@ -16,6 +17,8 @@ public sealed partial class MainPage : Page
     private readonly Random _random = new();
     private readonly DispatcherTimer _spectrumTimer = new() { Interval = TimeSpan.FromMilliseconds(110) };
     private Storyboard? _vinylStoryboard;
+    private bool _searchFocused;
+    private bool _searchHovered;
 
     public MainPage()
     {
@@ -45,6 +48,7 @@ public sealed partial class MainPage : Page
     {
         RequestedTheme = ViewModel.IsLightTheme ? ElementTheme.Light : ElementTheme.Dark;
         ThemeService.ApplyAccent(ViewModel.EffectiveAccentHex, ViewModel.IsLightTheme);
+        UpdateSearchBorder();
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -148,6 +152,59 @@ public sealed partial class MainPage : Page
             bar.Height = 3;
             bar.Opacity = 0.3;
         }
+    }
+
+    /// <summary>搜索框悬停/聚焦时提亮边框，与 Vue 的 .search-wrap 交互反馈一致。</summary>
+    private void SearchBorder_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        _searchHovered = true;
+        UpdateSearchBorder();
+    }
+
+    private void SearchBorder_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        _searchHovered = false;
+        UpdateSearchBorder();
+    }
+
+    private void SearchBox_GotFocus(object sender, RoutedEventArgs e)
+    {
+        _searchFocused = true;
+        UpdateSearchBorder();
+    }
+
+    private void SearchBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        _searchFocused = false;
+        UpdateSearchBorder();
+    }
+
+    /// <summary>
+    /// 只切换反馈覆盖层的显隐，不直接赋值画刷——颜色交给 XAML 的 ThemeResource，
+    /// 这样切换明暗主题时背景与描边会自动更新。
+    /// </summary>
+    private void UpdateSearchBorder()
+    {
+        SearchActiveLayer.Visibility = _searchFocused || _searchHovered
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        SearchHoverLayer.Visibility = _searchHovered && !_searchFocused
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    /// <summary>有输入时显示清除按钮，输入变化即时刷新列表。</summary>
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        ClearSearchButton.Visibility = string.IsNullOrEmpty(SearchBox.Text)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
+    private void ClearSearch_Click(object sender, RoutedEventArgs e)
+    {
+        SearchBox.Text = string.Empty;
+        SearchBox.Focus(FocusState.Programmatic);
     }
 
     private void AllStations_Click(object sender, RoutedEventArgs e) => ViewModel.SelectAll();

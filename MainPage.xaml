@@ -82,6 +82,7 @@
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="4" />
                                                             <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
                                                         <Border
                                                             Width="3"
@@ -95,6 +96,26 @@
                                                             Foreground="{ThemeResource TextBrush}"
                                                             Text="{x:Bind Name}"
                                                             TextTrimming="CharacterEllipsis" />
+                                                        <!-- 右上角小圆点徽章：直观显示该国家的电台数量，0 个时不显示。 -->
+                                                        <Border
+                                                            Grid.Column="2"
+                                                            MinWidth="18"
+                                                            Height="18"
+                                                            Padding="4,0"
+                                                            HorizontalAlignment="Right"
+                                                            VerticalAlignment="Center"
+                                                            CornerRadius="9"
+                                                            Background="{ThemeResource AccentSoftBrush}"
+                                                            Visibility="{x:Bind HasStations, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                            ToolTipService.ToolTip="{x:Bind StationCountText, Mode=OneWay}">
+                                                            <TextBlock
+                                                                Text="{x:Bind StationCountText, Mode=OneWay}"
+                                                                FontSize="10"
+                                                                FontWeight="SemiBold"
+                                                                Foreground="{ThemeResource AccentBrush}"
+                                                                HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center" />
+                                                        </Border>
                                                     </Grid>
                                                 </Grid>
                                             </Button>
@@ -125,36 +146,98 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <!-- 搜索文本双向绑定，输入变化时立即刷新当前国家或收藏列表。 -->
-                <Border
+                <!-- 搜索框：对齐 Vue .search-wrap 的精致药丸风格，含悬停/聚焦反馈与清除按钮。
+                     颜色一律用 ThemeResource 绑定，切换主题时自动更新；代码只控制反馈层显隐。 -->
+                <Grid
                     Grid.Column="0"
-                    Height="40"
-                    MaxWidth="520"
+                    Height="34"
+                    Width="320"
+                    MaxWidth="320"
                     HorizontalAlignment="Left"
-                    Width="460"
-                    Background="{ThemeResource CardBrush}"
-                    BorderBrush="{ThemeResource BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="20">
-                    <Grid Margin="14,0" ColumnSpacing="10">
+                    PointerEntered="SearchBorder_PointerEntered"
+                    PointerExited="SearchBorder_PointerExited">
+                    <!-- 基础层：主题背景与边框 -->
+                    <Border
+                        Background="{ThemeResource CardBrush}"
+                        BorderBrush="{ThemeResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="17" />
+                    <!-- 悬停高亮层：仅悬停未聚焦时显示 -->
+                    <Border
+                        x:Name="SearchHoverLayer"
+                        Background="{ThemeResource CardHoverBrush}"
+                        CornerRadius="17"
+                        Visibility="Collapsed" />
+                    <!-- 强调色描边层：悬停或聚焦时显示（AccentBorderBrush 是动态画刷，主题/强调色变化自动更新） -->
+                    <Border
+                        x:Name="SearchActiveLayer"
+                        Background="Transparent"
+                        BorderBrush="{ThemeResource AccentBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="17"
+                        Visibility="Collapsed" />
+                    <Grid Margin="12,0,8,0" ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <FontIcon Glyph="&#xE721;" FontSize="14" Foreground="{ThemeResource MutedTextBrush}" VerticalAlignment="Center" />
+                        <FontIcon Glyph="&#xE721;" FontSize="13" Foreground="{ThemeResource MutedTextBrush}" VerticalAlignment="Center" />
                         <TextBox
                             x:Name="SearchBox"
                             Grid.Column="1"
+                            Height="30"
                             Padding="0"
-                            VerticalAlignment="Stretch"
+                            VerticalAlignment="Center"
                             VerticalContentAlignment="Center"
                             Background="Transparent"
                             BorderThickness="0"
-                            FontSize="13"
-                            PlaceholderText="筛选、搜索电台、国家或流派…"
-                            Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            FontSize="12"
+                            Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            GotFocus="SearchBox_GotFocus"
+                            LostFocus="SearchBox_LostFocus"
+                            TextChanged="SearchBox_TextChanged">
+                            <!-- 极简模板：只保留文本输入区，去掉默认焦点下划线与触摸键盘按钮。 -->
+                            <TextBox.Template>
+                                <ControlTemplate TargetType="TextBox">
+                                    <Grid Background="{TemplateBinding Background}">
+                                        <ScrollViewer
+                                            x:Name="ContentElement"
+                                            Margin="{TemplateBinding Padding}"
+                                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                            IsTabStop="False"
+                                            AutomationProperties.AccessibilityView="Raw" />
+                                    </Grid>
+                                </ControlTemplate>
+                            </TextBox.Template>
+                        </TextBox>
+                        <!-- 占位提示独立成块，用 VerticalAlignment=Center 精确居中，不受 TextBox 内部布局影响。 -->
+                        <TextBlock
+                            Grid.Column="1"
+                            Text="筛选、搜索电台、国家或流派…"
+                            FontSize="12"
+                            Foreground="{ThemeResource MutedTextBrush}"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            IsHitTestVisible="False"
+                            Visibility="{x:Bind ViewModel.IsQueryEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <Button
+                            x:Name="ClearSearchButton"
+                            Grid.Column="2"
+                            Width="22"
+                            Height="22"
+                            Padding="0"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            CornerRadius="11"
+                            Visibility="Collapsed"
+                            ToolTipService.ToolTip="清除搜索"
+                            Click="ClearSearch_Click">
+                            <FontIcon Glyph="&#xE711;" FontSize="10" Foreground="{ThemeResource MutedTextBrush}" />
+                        </Button>
                     </Grid>
-                </Border>
+                </Grid>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                     <Button Click="Theme_Click" Style="{StaticResource IconButtonStyle}" ToolTipService.ToolTip="切换明暗主题">
                         <FontIcon Glyph="{x:Bind ViewModel.ThemeGlyph, Mode=OneWay}" FontSize="16" />

@@ -109,7 +109,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get => _query;
         set
         {
-            if (SetProperty(ref _query, value)) RefreshStations();
+            if (SetProperty(ref _query, value))
+            {
+                OnPropertyChanged(nameof(IsQueryEmpty));
+                RefreshStations();
+            }
         }
     }
 
@@ -135,6 +139,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public bool HasHistory => History.Count > 0;
     public bool IsHistoryEmpty => History.Count == 0;
     public bool HasRecentAccents => RecentAccents.Count > 0;
+    public bool IsQueryEmpty => string.IsNullOrEmpty(Query);
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public string PlayGlyph => IsPlaying ? "\uE769" : "\uE768";
     public string PlayLabel => IsPlaying ? "暂停" : "播放";
@@ -372,8 +377,26 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         finally
         {
             IsCatalogLoading = false;
+            UpdateCountryStationCounts();
             OnPropertyChanged(nameof(CatalogSummary));
             RefreshStations();
+        }
+    }
+
+    /// <summary>按 ISO2 国家代码汇总电台数量，供侧栏国家项右上角徽章显示。</summary>
+    private void UpdateCountryStationCounts()
+    {
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var station in _catalog)
+        {
+            if (string.IsNullOrWhiteSpace(station.CountryCode)) continue;
+            counts.TryGetValue(station.CountryCode, out var count);
+            counts[station.CountryCode] = count + 1;
+        }
+
+        foreach (var country in Continents.SelectMany(group => group.Countries))
+        {
+            country.StationCount = counts.TryGetValue(country.Code, out var count) ? count : 0;
         }
     }
 
@@ -381,6 +404,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         _query = string.Empty;
         OnPropertyChanged(nameof(Query));
+        OnPropertyChanged(nameof(IsQueryEmpty));
         ActiveNavKey = "all";
         ShowHome();
         RefreshStations();
@@ -390,6 +414,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         _query = string.Empty;
         OnPropertyChanged(nameof(Query));
+        OnPropertyChanged(nameof(IsQueryEmpty));
         ActiveNavKey = "favorites";
         ShowHome();
         RefreshStations();
@@ -399,6 +424,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         _query = string.Empty;
         OnPropertyChanged(nameof(Query));
+        OnPropertyChanged(nameof(IsQueryEmpty));
         ActiveNavKey = country.NavKey;
         ShowHome();
         RefreshStations();
