@@ -122,16 +122,12 @@
 
             <Grid Padding="20,12" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Button Click="SidebarToggle_Click" Style="{StaticResource IconButtonStyle}" ToolTipService.ToolTip="展开或收起导航">
-                    <FontIcon Glyph="&#xE700;" FontSize="16" />
-                </Button>
                 <!-- 搜索文本双向绑定，输入变化时立即刷新当前国家或收藏列表。 -->
                 <Border
-                    Grid.Column="1"
+                    Grid.Column="0"
                     Height="40"
                     MaxWidth="520"
                     HorizontalAlignment="Left"
@@ -159,7 +155,7 @@
                             Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     </Grid>
                 </Border>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                     <Button Click="Theme_Click" Style="{StaticResource IconButtonStyle}" ToolTipService.ToolTip="切换明暗主题">
                         <FontIcon Glyph="{x:Bind ViewModel.ThemeGlyph, Mode=OneWay}" FontSize="16" />
                     </Button>
@@ -203,7 +199,8 @@
                 BorderBrush="{ThemeResource BorderBrush}"
                 BorderThickness="0,0,0,1">
                 <Grid>
-                    <Rectangle Fill="{ThemeResource StageAccentBrush}" />
+                    <!-- 舞台底色随当前电台封面主色轻微变化，无封面主色时回退到主题强调色。 -->
+                    <Rectangle Fill="{x:Bind ViewModel.StageTintBrush, Mode=OneWay}" />
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
                         <Grid Width="138" Height="138" HorizontalAlignment="Center">
                             <Ellipse Fill="#28000000" Width="130" Height="130" VerticalAlignment="Bottom" Margin="0,0,0,1" />
@@ -652,5 +649,24 @@
                 </Button>
             </Grid>
         </Border>
+
+        <!-- 侧栏边缘折叠按钮：展开时贴在主区左边界，收起时留在窗口左侧。 -->
+        <Button
+            Grid.Column="1"
+            Grid.RowSpan="2"
+            Width="22"
+            Height="52"
+            Margin="{x:Bind ViewModel.SidebarToggleMargin, Mode=OneWay}"
+            Padding="0"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Center"
+            Background="{ThemeResource SidebarBrush}"
+            BorderBrush="{ThemeResource BorderBrush}"
+            BorderThickness="1"
+            CornerRadius="0,8,8,0"
+            Click="SidebarToggle_Click"
+            ToolTipService.ToolTip="展开或收起导航">
+            <FontIcon Glyph="{x:Bind ViewModel.SidebarToggleGlyph, Mode=OneWay}" FontSize="10" Foreground="{ThemeResource MutedTextBrush}" />
+        </Button>
     </Grid>
 </Page>

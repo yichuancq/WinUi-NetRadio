@@ -15,11 +15,15 @@ public static class ColorUtility
             return Color.FromArgb(alpha, 61, 139, 253);
         }
 
-        return Color.FromArgb(
-            alpha,
-            byte.Parse(value[..2], NumberStyles.HexNumber, CultureInfo.InvariantCulture),
-            byte.Parse(value.Substring(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture),
-            byte.Parse(value.Substring(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+        // 本地设置可能被手工改坏，解析失败时回退默认色而不是抛出异常。
+        if (!byte.TryParse(value[..2], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var r) ||
+            !byte.TryParse(value.Substring(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var g) ||
+            !byte.TryParse(value.Substring(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var b))
+        {
+            return Color.FromArgb(alpha, 61, 139, 253);
+        }
+
+        return Color.FromArgb(alpha, r, g, b);
     }
 
     public static bool IsValidHex(string? value)

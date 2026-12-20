@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Text.Json;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
+using Windows.UI;
 using WinUi_NetRadio.Data;
 using WinUi_NetRadio.Helpers;
 using WinUi_NetRadio.Models;
@@ -21,7 +23,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly StationCatalogService _catalogService = new();
     private readonly LocalStateService _state = new();
     private readonly RadioPlaybackService _playback = new();
+    private readonly StationArtworkColorService _artworkColors = new();
+    private readonly DispatcherQueue? _dispatcher = DispatcherQueue.GetForCurrentThread();
     private readonly HashSet<string> _favoriteIds;
+    private Color? _artworkTint;
+    private int _artTintRequestId;
     private IReadOnlyList<RadioStation> _catalog = Array.Empty<RadioStation>();
     private string _query = string.Empty;
     private string _activeNavKey = "all";
@@ -79,6 +85,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         UpdateSpeedSelections();
         LoadRecentAccents();
         UpdateAccentSelections();
+        UpdateStageTint();
 
         // 播放服务的事件可能来自媒体线程，服务内部会先切回 UI 线程。
         _playback.PlayingChanged += OnPlayingChanged;
@@ -134,6 +141,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string ThemeGlyph => IsLightTheme ? "\uE708" : "\uE706";
     public string VolumeGlyph => IsMuted || Volume == 0 ? "\uE74F" : Volume < 45 ? "\uE993" : "\uE995";
     public GridLength SidebarWidth => IsSidebarOpen ? new GridLength(224) : new GridLength(0);
+
+    /// <summary>侧栏边缘的折叠按钮：展开时压在侧栏边界，收起时贴近窗口左侧。</summary>
+    public Thickness SidebarToggleMargin => IsSidebarOpen ? new Thickness(-13, 0, 0, 0) : new Thickness(6, 0, 0, 0);
+    public string SidebarToggleGlyph => IsSidebarOpen ? "\uE70E" : "\uE70F";
+
     public TimeSpan VinylSpinDuration => TimeSpan.FromSeconds(SpeedOptions.First(option => option.Id == VinylSpinSpeed).DurationSeconds);
     public string EffectiveAccentHex => !string.IsNullOrWhiteSpace(_customAccentHex) ? _customAccentHex : IsLightTheme ? "#2563eb" : "#3d8bfd";
     public string CatalogSummary => $"内置 {_catalog.Count} 个电台 · 数据文件 Assets/Data/stations.json";
@@ -226,7 +238,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get => _isSidebarOpen;
         private set
         {
-            if (SetProperty(ref _isSidebarOpen, value)) OnPropertyChanged(nameof(SidebarWidth));
+            if (!SetProperty(ref _isSidebarOpen, value)) return;
+            OnPropertyChanged(nameof(SidebarWidth));
+            OnPropertyChanged(nameof(SidebarToggleMargin));
+            OnPropertyChanged(nameof(SidebarToggleGlyph));
         }
     }
 
@@ -328,6 +343,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public Brush GrooveBrush => Brush(VinylColorId is "white" or "yellow" ? "#35000000" : "#38FFFFFF");
 
+    /// <summary>
+    /// 舞台背景画刷：优先使用当前电台封面主色，否则回退到主题强调色。
+    /// 画刷实例保持不变，只更新 Color，XAML 绑定无需重建。
+    /// </summary>
+    public SolidColorBrush StageTintBrush { get; } = new(Windows.UI.Color.FromArgb(0, 0, 0, 0));
+
     public bool IsHomeVisible => _currentView == "home";
     public bool IsSettingsVisible => _currentView == "settings";
     public bool IsHistoryVisible => _currentView == "history";
@@ -396,6 +417,35 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(PlayerSubtitle));
         RecordListen(station);
         _playback.Play(station);
+        _ = UpdateStageTintAsync(station);
+    }
+
+    /// <summary>
+    /// 异步采样当前电台封面主色。切台很快时，旧请求的结果会被序号丢弃，
+    /// 避免慢网络下的过期封面颜色覆盖新电台。
+    /// </summary>
+    private async Task UpdateStageTintAsync(RadioStation station)
+    {
+        var requestId = Interlocked.Increment(ref _artTintRequestId);
+        var color = await _artworkColors.GetDominantColorAsync(station.ArtworkUrl);
+
+        void Apply()
+        {
+            if (requestId != _artTintRequestId) return;
+            _artworkTint = color;
+            UpdateStageTint();
+        }
+
+        if (_dispatcher is null || _dispatcher.HasThreadAccess) Apply();
+        else _dispatcher.TryEnqueue(Apply);
+    }
+
+    /// <summary>把当前主色写入固定画刷；没有封面主色时用主题强调色。</summary>
+    private void UpdateStageTint()
+    {
+        StageTintBrush.Color = _artworkTint is { } color
+            ? Color.FromArgb(51, color.R, color.G, color.B)
+            : ColorUtility.FromHex(EffectiveAccentHex, IsLightTheme ? (byte)20 : (byte)28);
     }
 
     public void TogglePlay()
@@ -423,6 +473,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _state.SetString("net-redio-theme", IsLightTheme ? "light" : "dark");
         ThemeService.ApplyAccent(EffectiveAccentHex, IsLightTheme);
         UpdateAccentSelections();
+        UpdateStageTint();
         ThemeOrAccentChanged?.Invoke();
     }
 
@@ -453,6 +504,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(EffectiveAccentHex));
         UpdateAccentSelections();
         ThemeService.ApplyAccent(_customAccentHex, IsLightTheme);
+        UpdateStageTint();
         ThemeOrAccentChanged?.Invoke();
     }
 
@@ -523,7 +575,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
 
         if (!string.IsNullOrWhiteSpace(Query)) query = query.Where(station => station.Matches(Query));
-        var rows = query.OrderByDescending(station => station.Popularity).Take(StationLimit).ToList();
+
+        // 收藏列表完整展示；所有电台、国家与搜索结果限制 200 条，与参考项目行为一致。
+        var ordered = query.OrderByDescending(station => station.Popularity);
+        var rows = IsFavoritesSelected
+            ? ordered.ToList()
+            : ordered.Take(StationLimit).ToList();
 
         Stations.Clear();
         for (var index = 0; index < rows.Count; index++)

@@ -77,9 +77,8 @@ public sealed class StationCatalogService
         var popularity = FirstDouble(row, "popularity");
         if (popularity <= 0) popularity = listeners;
 
-        // 清单的 hls 标记和 .m3u8 后缀任一成立即按 HLS 显示连接状态。
-        var isHls = FirstBool(row, "hls") ||
-                    streamUrl.Contains(".m3u8", StringComparison.OrdinalIgnoreCase);
+        // 清单的 hls 标记和 .m3u8 结尾（可带查询串）任一成立即按 HLS 显示连接状态。
+        var isHls = FirstBool(row, "hls") || IsHlsUrl(streamUrl);
 
         return new RadioStation
         {
@@ -102,6 +101,15 @@ public sealed class StationCatalogService
             Popularity = popularity,
             IsHls = isHls
         };
+    }
+
+    /// <summary>与参考项目一致，仅把 .m3u8 后紧跟 ? 或结尾的地址视为 HLS。</summary>
+    private static bool IsHlsUrl(string url)
+    {
+        var index = url.IndexOf(".m3u8", StringComparison.OrdinalIgnoreCase);
+        if (index < 0) return false;
+        var after = index + ".m3u8".Length;
+        return after == url.Length || url[after] == '?';
     }
 
     private static string FirstString(JsonElement row, params string[] names)

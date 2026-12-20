@@ -41,8 +41,11 @@ public sealed class RadioPlaybackService : IDisposable
         _autoPlayPending = true;
         ClearSource();
 
-        if (!Uri.TryCreate(station.StreamUrl, UriKind.Absolute, out var uri))
+        if (!Uri.TryCreate(station.StreamUrl, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
+            _autoPlayPending = false;
+            Dispatch(PlayingChanged, false);
             Dispatch(PlaybackFailed, "该电台没有有效播放地址");
             return;
         }

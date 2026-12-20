@@ -69,6 +69,7 @@ flowchart LR
 | `RadioPlaybackService` | 释放旧源、加载新源、自动播放、暂停、音量、静音和错误通知 |
 | `LocalStateService` | 读写本地设置，序列化收藏与历史；无打包身份时提供进程内回退 |
 | `ThemeService` | 更新强调色及其派生画刷，同步按钮、电平、Slider 等控件 |
+| `StationArtworkColorService` | 异步下载并采样当前电台封面主色，按 URL 缓存；失败时回退主题色 |
 
 ### 2.4 模型与静态数据
 
@@ -85,7 +86,7 @@ flowchart LR
 - 内置 634 个有效电台，按热度排序。
 - 支持亚洲、欧洲、非洲、北美、中美与加勒比、南美、大洋洲和南极洲导航。
 - 国家使用 ISO2 代码筛选，侧栏可折叠。
-- 每个筛选结果最多显示 200 条，避免一次创建过多界面元素。
+- 所有电台、国家和搜索结果最多显示 200 条；收藏列表完整展示，不截断。
 - 电台网格根据可用宽度自动显示一至三列。
 
 ### 3.2 搜索与收藏
@@ -120,6 +121,8 @@ HLS 的可用性取决于 Windows 媒体组件、直播地址、编码格式及�
 - 36 色强调色板，最多保存最近使用的 5 种颜色。
 - 播放按钮、导航高亮、卡片描边、电平、音量滑块轨道和滑块统一切换颜色。
 - Slider 的默认、悬停和按下状态分别映射到 `AccentBrush`、`AccentSecondaryBrush` 和 `AccentTertiaryBrush`。
+- 主舞台背景会采样当前电台封面主色并以 20% 透明度轻染，与参考项目的 `useStationArtAccent` 行为一致；封面缺失或下载失败时回退主题强调色。
+- 侧栏与主区交界处提供边缘折叠按钮，收起后按钮留在窗口左侧，可随时展开。
 - 黑胶支持黑、白、蓝、红、黄五种底色，以及默认、慢、快三档速度。
 - 可分别显示或隐藏唱臂和示意电平。
 
@@ -148,7 +151,8 @@ WinUi-NetRadio/
 │   ├── StationCatalogService.cs    # 电台目录读取与规范化
 │   ├── RadioPlaybackService.cs     # 直播播放和媒体生命周期
 │   ├── LocalStateService.cs        # 本地设置、收藏和历史
-│   └── ThemeService.cs             # 动态强调色
+│   ├── ThemeService.cs             # 动态强调色
+│   └── StationArtworkColorService.cs # 封面主色采样与缓存
 ├── Data/
 │   └── CountryNavigationData.cs    # 大洲和国家导航数据
 ├── Converters/                     # XAML 值转换器
