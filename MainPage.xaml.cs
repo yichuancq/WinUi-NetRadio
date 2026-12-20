@@ -21,39 +21,34 @@ public sealed partial class MainPage : Page
     private bool _searchFocused;
     private bool _searchHovered;
 
-    // 唱臂旋转中心相对 VinylStage 的局部坐标（唱臂杆 Margin + RenderTransformOrigin）。
-    private const double TonearmPivotX = 16;
-    private const double TonearmPivotY = 20;
-    // 安全角度区间：RotateTransform 正值顺时针，杆初始朝下，针尖=(16-81.5sinθ, 20+81.5cosθ)。
-    // θ∈[-25°,5°] 时针尖到唱片中心(69,69)距离约 31~68px，均在封面(28)与外沿(69)之间的黑色盘面内。
-    private const double TonearmMinAngle = -25;
-    private const double TonearmMaxAngle = 5;
+    // VinylStage 固定为 138×138，唱片中心就是环绕拖动的圆心。
+    private const double VinylCenterX = 69;
+    private const double VinylCenterY = 69;
+    // 底座中心 (-8,-14) 距唱片中心约 113px，减去 69px 半径后，外沿间距约 44px≈1.17cm。
+    // 臂杆支点随底座外移到 (-8,-6)，角度范围同步校正，保证针尖仍落在黑色盘面内。
+    private const double TonearmPivotX = -8;
+    private const double TonearmPivotY = -6;
+    private const double TonearmMinAngle = -38;
+    private const double TonearmMaxAngle = -8;
+    private double _tonearmAngle = -22;
     // 抬起态角度（未播放）：针尖离开盘面，位于唱片外。
     private const double TonearmRestAngle = 28;
-    // 默认落点取区间中部，左右都有充足拖动空间（避免贴近边界导致单向拖不动）。
-    private double _tonearmAngle = -10;
     private bool _isDraggingTonearm;
-    // 底座只绕初始位置水平移动：96 DPI 下 1cm≈38px，左右各 19px，总行程约 1cm。
-    private const double TonearmBaseMinX = -25;
-    private const double TonearmBaseMaxX = 25;
-    //private const double TonearmBaseMinX = -19;
-    //private const double TonearmBaseMaxX = 19;
 
     // 唱臂角度用计时器平滑逼近目标值，不使用 Storyboard：
     // Storyboard 默认 HoldEnd 会持续霸占 Angle，导致拖动时的直接赋值被覆盖。
     private readonly DispatcherTimer _tonearmTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
-    private double _tonearmTargetAngle = -10;
-    private double _tonearmDragStartX;
-    private double _tonearmBaseStartX;
+    private double _tonearmTargetAngle = -22;
+    private double _tonearmOrbitStartAngle;
+    private double _tonearmOrbitPointerStartAngle;
 
     public MainPage()
     {
         ViewModel = new MainViewModel();
         InitializeComponent();
         DataContext = ViewModel;
-        // 恢复水平位置并限制在约 1cm 的行程内；垂直方向始终固定在初始位置。
-        TonearmPosition.X = ClampTonearmBaseX(ViewModel.TonearmBaseOffsetX);
-        TonearmPosition.Y = 0;
+        // 恢复底座上次的环绕角度，底座本身是整个唱臂的环绕拖动手柄。
+        TonearmOrbitRotation.Angle = NormalizeAngle(ViewModel.TonearmOrbitAngle);
         BuildSpectrum();
         // 主题、黑胶外观和播放状态都由 ViewModel 统一驱动，这里只负责视觉呈现。
         ViewModel.ThemeOrAccentChanged += ApplyTheme;
@@ -151,21 +146,21 @@ public sealed partial class MainPage : Page
         TonearmRotation.Angle = current + delta * 0.18;
     }
 
-    // ---------- 唱臂杆拖动：指针绝对方向，唱臂指向鼠标 ----------
+    // ---------- 臂杆拖动：只调整落针角度，不改变底座环绕位置 ----------
 
     private void TonearmArm_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
         _isDraggingTonearm = true;
         _tonearmTimer.Stop();
         TonearmArm.CapturePointer(e.Pointer);
-        UpdateTonearmFromPointer(e);
+        UpdateTonearmAngleFromPointer(e);
         e.Handled = true;
     }
 
     private void TonearmArm_PointerMoved(object sender, PointerRoutedEventArgs e)
     {
         if (!_isDraggingTonearm) return;
-        UpdateTonearmFromPointer(e);
+        UpdateTonearmAngleFromPointer(e);
         e.Handled = true;
     }
 
@@ -179,31 +174,28 @@ public sealed partial class MainPage : Page
 
     private void TonearmArm_PointerCanceled(object sender, PointerRoutedEventArgs e)
     {
+        if (!_isDraggingTonearm) return;
         _isDraggingTonearm = false;
         e.Handled = true;
     }
 
-    // ---------- 基座拖动：平移整个组件，臂杆仍围绕移动后的支点旋转 ----------
+    // ---------- 底座拖动：整个唱臂绕唱片中心进行 360° 环绕 ----------
 
     private void TonearmBase_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
         _isDraggingTonearm = true;
         _tonearmTimer.Stop();
         TonearmBase.CapturePointer(e.Pointer);
-
-        var point = e.GetCurrentPoint(VinylStage).Position;
-        _tonearmDragStartX = point.X;
-        _tonearmBaseStartX = TonearmPosition.X;
+        // 记录抓取底座时的指针方位和环绕角度，之后只应用增量，避免按下时跳转。
+        _tonearmOrbitPointerStartAngle = GetPointerAngle(e);
+        _tonearmOrbitStartAngle = TonearmOrbitRotation.Angle;
         e.Handled = true;
     }
 
     private void TonearmBase_PointerMoved(object sender, PointerRoutedEventArgs e)
     {
         if (!_isDraggingTonearm) return;
-        var point = e.GetCurrentPoint(VinylStage).Position;
-        var dx = point.X - _tonearmDragStartX;
-        // 只采用水平增量，忽略鼠标上下移动；从抓取时的位置累加可避免按下瞬间跳动。
-        TonearmPosition.X = ClampTonearmBaseX(_tonearmBaseStartX + dx);
+        UpdateTonearmOrbitFromPointer(e);
         e.Handled = true;
     }
 
@@ -212,7 +204,7 @@ public sealed partial class MainPage : Page
         if (!_isDraggingTonearm) return;
         _isDraggingTonearm = false;
         TonearmBase.ReleasePointerCapture(e.Pointer);
-        SaveTonearmBasePosition();
+        SaveTonearmOrbitAngle();
         AnimateTonearm(ViewModel.IsPlaying && ViewModel.HasCurrentStation);
         e.Handled = true;
     }
@@ -221,28 +213,46 @@ public sealed partial class MainPage : Page
     {
         if (!_isDraggingTonearm) return;
         _isDraggingTonearm = false;
-        SaveTonearmBasePosition();
+        SaveTonearmOrbitAngle();
         e.Handled = true;
     }
 
-    private static double ClampTonearmBaseX(double value) => Math.Clamp(value, TonearmBaseMinX, TonearmBaseMaxX);
-
-    /// <summary>位置在拖动结束后写入本地设置，避免每次 PointerMoved 都访问存储。</summary>
-    private void SaveTonearmBasePosition()
+    /// <summary>在环绕层局部坐标中计算臂杆角度，使底座转到任意方向后仍能正常调整落点。</summary>
+    private void UpdateTonearmAngleFromPointer(PointerRoutedEventArgs e)
     {
-        ViewModel.TonearmBaseOffsetX = TonearmPosition.X;
-    }
-
-    /// <summary>把指针位置换算为唱臂角度，并夹紧到安全区间，保证针尖落在唱片黑色盘面内。</summary>
-    private void UpdateTonearmFromPointer(PointerRoutedEventArgs e)
-    {
-        var point = e.GetCurrentPoint(VinylStage).Position;
-        // 平移基座后，臂杆的绝对方向计算必须使用新的支点坐标。
-        var pivotX = TonearmPivotX + TonearmPosition.X;
-        // 唱臂静止时指向正下方，屏幕坐标下顺时针为正；指针在右下方时得到负角度。
-        var angle = Math.Atan2(pivotX - point.X, point.Y - TonearmPivotY) * 180.0 / Math.PI;
+        var point = e.GetCurrentPoint(TonearmOrbitSurface).Position;
+        var angle = Math.Atan2(TonearmPivotX - point.X, point.Y - TonearmPivotY) * 180.0 / Math.PI;
         _tonearmAngle = Math.Clamp(angle, TonearmMinAngle, TonearmMaxAngle);
         TonearmRotation.Angle = _tonearmAngle;
+    }
+
+    /// <summary>获取指针相对唱片中心的方位角，屏幕坐标下顺时针为正。</summary>
+    private double GetPointerAngle(PointerRoutedEventArgs e)
+    {
+        var point = e.GetCurrentPoint(VinylStage).Position;
+        return Math.Atan2(point.Y - VinylCenterY, point.X - VinylCenterX) * 180.0 / Math.PI;
+    }
+
+    /// <summary>将指针跨过的角度累加到唱臂上，并归一化到 [0,360)。</summary>
+    private void UpdateTonearmOrbitFromPointer(PointerRoutedEventArgs e)
+    {
+        var delta = NormalizeSignedAngle(GetPointerAngle(e) - _tonearmOrbitPointerStartAngle);
+        TonearmOrbitRotation.Angle = NormalizeAngle(_tonearmOrbitStartAngle + delta);
+    }
+
+    private static double NormalizeAngle(double angle) => (angle % 360 + 360) % 360;
+
+    /// <summary>把跨越 ±180° 的差值转换为最短路径，避免经过唱片正左方时跳动。</summary>
+    private static double NormalizeSignedAngle(double angle)
+    {
+        var normalized = NormalizeAngle(angle);
+        return normalized > 180 ? normalized - 360 : normalized;
+    }
+
+    /// <summary>环绕角度只在拖动结束后持久化，不在每一帧写本地设置。</summary>
+    private void SaveTonearmOrbitAngle()
+    {
+        ViewModel.TonearmOrbitAngle = TonearmOrbitRotation.Angle;
     }
 
     /// <summary>创建固定数量的电平条，之后每帧只更新高度和透明度。</summary>

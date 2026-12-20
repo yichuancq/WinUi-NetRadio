@@ -45,7 +45,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private bool _isSidebarOpen = true;
     private bool _showTonearm;
     private bool _showSpectrum;
-    private double _tonearmBaseOffsetX;
+    private double _tonearmOrbitAngle;
     private bool _isMuted;
     private double _volume = 85;
 
@@ -61,7 +61,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _vinylSpinSpeed = _state.GetString("net-redio-vinyl-spin-speed", "default");
         _showTonearm = _state.GetBool("net-redio-show-tonearm", true);
         _showSpectrum = _state.GetBool("net-redio-show-spectrum", true);
-        _tonearmBaseOffsetX = ReadTonearmOffset("net-redio-tonearm-base-x");
+        _tonearmOrbitAngle = ReadTonearmOffset("net-redio-tonearm-orbit-angle");
 
         // 历史记录启动时一次性恢复，之后的增删通过 ObservableCollection 通知界面。
         foreach (var item in _state.LoadHistory()) History.Add(item);
@@ -274,10 +274,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     // 唱臂底座位置属于外观设置，使用不变区域格式保存，避免小数点受系统语言影响。
-    public double TonearmBaseOffsetX
+    public double TonearmOrbitAngle
     {
-        get => _tonearmBaseOffsetX;
-        set => SetTonearmOffset(ref _tonearmBaseOffsetX, value, "net-redio-tonearm-base-x", nameof(TonearmBaseOffsetX));
+        get => _tonearmOrbitAngle;
+        set => SetTonearmOffset(ref _tonearmOrbitAngle, value, "net-redio-tonearm-orbit-angle", nameof(TonearmOrbitAngle));
     }
 
     public bool IsMuted
