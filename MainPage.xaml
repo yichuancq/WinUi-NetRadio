@@ -293,11 +293,6 @@
                                     <RotateTransform x:Name="VinylRotation" />
                                 </Grid.RenderTransform>
                                 <Ellipse Fill="{x:Bind ViewModel.VinylBrush, Mode=OneWay}" Stroke="#25FFFFFF" StrokeThickness="1" />
-                                <Ellipse Width="126" Height="126" Stroke="{x:Bind ViewModel.GrooveBrush, Mode=OneWay}" StrokeThickness="1" />
-                                <Ellipse Width="114" Height="114" Stroke="{x:Bind ViewModel.GrooveBrush, Mode=OneWay}" StrokeThickness="1" />
-                                <Ellipse Width="102" Height="102" Stroke="{x:Bind ViewModel.GrooveBrush, Mode=OneWay}" StrokeThickness="1" />
-                                <Ellipse Width="90" Height="90" Stroke="{x:Bind ViewModel.GrooveBrush, Mode=OneWay}" StrokeThickness="1" />
-                                <Ellipse Width="78" Height="78" Stroke="{x:Bind ViewModel.GrooveBrush, Mode=OneWay}" StrokeThickness="1" />
                                 <Ellipse Width="62" Height="62" Fill="{ThemeResource AccentBrush}" Stroke="{ThemeResource BorderBrush}" StrokeThickness="3" />
                                 <Ellipse Width="56" Height="56">
                                     <Ellipse.Fill>
@@ -538,7 +533,7 @@
                     <!-- 唱片颜色与转速只改变外观，不影响媒体播放状态。 -->
                     <StackPanel Spacing="8">
                         <TextBlock Text="唱片底片颜色" Style="{StaticResource SectionTitleStyle}" FontSize="15" />
-                        <TextBlock Text="设置主舞台黑胶唱片的底色，唱片封面与沟槽会保留。" Style="{StaticResource SectionDescriptionStyle}" />
+                        <TextBlock Text="设置主舞台黑胶唱片的底色，唱片封面会保留。" Style="{StaticResource SectionDescriptionStyle}" />
                         <ItemsControl ItemsSource="{x:Bind ViewModel.VinylColors, Mode=OneWay}" Margin="0,6,0,0">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal" /></ItemsPanelTemplate>

@@ -322,7 +322,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             if (!SetProperty(ref _vinylColorId, value)) return;
             OnPropertyChanged(nameof(VinylBrush));
-            OnPropertyChanged(nameof(GrooveBrush));
         }
     }
 
@@ -345,8 +344,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return brush;
         }
     }
-
-    public Brush GrooveBrush => Brush(VinylColorId is "white" or "yellow" ? "#35000000" : "#38FFFFFF");
 
     /// <summary>
     /// 舞台背景画刷：优先使用当前电台封面主色，否则回退到主题强调色。
