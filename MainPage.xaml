@@ -285,7 +285,7 @@
                     <!-- 舞台底色随当前电台封面主色轻微变化，无封面主色时回退到主题强调色。 -->
                     <Rectangle Fill="{x:Bind ViewModel.StageTintBrush, Mode=OneWay}" />
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
-                        <Grid Width="138" Height="138" HorizontalAlignment="Center">
+                        <Grid x:Name="VinylStage" Width="138" Height="138" HorizontalAlignment="Center">
                             <Ellipse Fill="#28000000" Width="130" Height="130" VerticalAlignment="Bottom" Margin="0,0,0,1" />
                             <!-- 代码后置通过 RotateTransform 驱动整盘旋转，封面也会随唱片转动。 -->
                             <Grid x:Name="VinylDisc" Width="138" Height="138" RenderTransformOrigin="0.5,0.5">
@@ -307,17 +307,21 @@
                                 <Ellipse Width="7" Height="7" Fill="{ThemeResource StageBrush}" />
                             </Grid>
 
-                            <!-- 唱臂只负责视觉表现，不拦截电台卡片或播放控件的鼠标事件。 -->
-                            <Grid Visibility="{x:Bind ViewModel.ShowTonearm, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" IsHitTestVisible="False">
-                                <Border
-                                    Width="22"
-                                    Height="24"
-                                    Margin="5,0,0,0"
-                                    HorizontalAlignment="Left"
-                                    VerticalAlignment="Top"
-                                    CornerRadius="5"
-                                    Background="{ThemeResource DiscMetalBrush}" />
-                                <Ellipse Width="10" Height="10" Margin="11,7,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Fill="#555C66" />
+                            <!-- 拖动臂杆调整角度，拖动基座平移整个唱臂组件；两种操作互不干扰。 -->
+                            <!-- 外层覆盖整个舞台，作唱臂杆的命中区；基座单独一层在上，处理位置拖动。 -->
+                            <Grid
+                                x:Name="TonearmArm"
+                                Background="Transparent"
+                                Visibility="{x:Bind ViewModel.ShowTonearm, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                                ToolTipService.ToolTip="拖动唱臂调整落点"
+                                PointerPressed="TonearmArm_PointerPressed"
+                                PointerMoved="TonearmArm_PointerMoved"
+                                PointerReleased="TonearmArm_PointerReleased"
+                                PointerCanceled="TonearmArm_PointerCanceled">
+                                <!-- 只修改此平移变换，不改动各零件 Margin，保证底座、臂杆和针头始终连接。 -->
+                                <Grid.RenderTransform>
+                                    <TranslateTransform x:Name="TonearmPosition" />
+                                </Grid.RenderTransform>
                                 <Grid
                                     Width="10"
                                     Height="92"
@@ -330,6 +334,31 @@
                                     </Grid.RenderTransform>
                                     <Border Width="5" Height="70" CornerRadius="2" VerticalAlignment="Top" Background="{ThemeResource DiscMetalBrush}" />
                                     <Border Width="15" Height="21" CornerRadius="3" VerticalAlignment="Bottom" Background="#515762" />
+                                </Grid>
+                                <!-- 基座：透明命中区扩大至 86px，比原区域增加约 1cm；可见零件仍保持原位置和尺寸。 -->
+                                <Grid
+                                    x:Name="TonearmBase"
+                                    Width="86"
+                                    Height="86"
+                                    Margin="-27,-31,0,0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top"
+                                    Background="Transparent"
+                                    ToolTipService.ToolTip="按住鼠标左键左右拖动底座，水平移动范围约 1cm"
+                                    PointerPressed="TonearmBase_PointerPressed"
+                                    PointerMoved="TonearmBase_PointerMoved"
+                                    PointerReleased="TonearmBase_PointerReleased"
+                                    PointerCanceled="TonearmBase_PointerCanceled">
+                                    <!-- 扩大命中区后重新补偿 Margin，可见底座中心仍位于舞台坐标 (16,12)。 -->
+                                    <Border
+                                        Width="22"
+                                        Height="24"
+                                        Margin="32,31,0,0"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Top"
+                                        CornerRadius="5"
+                                        Background="{ThemeResource DiscMetalBrush}" />
+                                    <Ellipse Width="10" Height="10" Margin="38,38,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Fill="#555C66" />
                                 </Grid>
                             </Grid>
                         </Grid>
@@ -576,7 +605,7 @@
 
                     <StackPanel Spacing="8">
                         <TextBlock Text="显示唱臂" Style="{StaticResource SectionTitleStyle}" FontSize="15" />
-                        <TextBlock Text="播放时唱臂会移动到唱片上方，暂停后抬起。" Style="{StaticResource SectionDescriptionStyle}" />
+                        <TextBlock Text="播放时唱臂会移动到唱片上方，暂停后抬起；拖动臂杆调整角度，拖动底座调整整体位置。" Style="{StaticResource SectionDescriptionStyle}" />
                         <ToggleSwitch IsOn="{x:Bind ViewModel.ShowTonearm, Mode=TwoWay}" OnContent="是" OffContent="否" />
                     </StackPanel>
 

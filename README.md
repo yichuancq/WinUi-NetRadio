@@ -134,6 +134,7 @@ HLS 的可用性取决于 Windows 媒体组件、直播地址、编码格式及�
 - 主舞台背景会采样当前电台封面主色并以 20% 透明度轻染，与参考项目的 `useStationArtAccent` 行为一致；封面缺失或下载失败时回退主题强调色。
 - 侧栏与主区交界处提供边缘折叠按钮，收起后按钮留在窗口左侧，可随时展开。
 - 黑胶支持黑、白、蓝、红、黄五种底色，以及默认、慢、快三档速度。
+- 拖动唱臂杆可调整落针角度；拖动唱臂底座可在初始位置左右约 1cm 的总行程内水平移动，位置会保存并在下次启动时恢复。
 - 可分别显示或隐藏唱臂和示意电平。
 
 ### 3.5 收听历史
@@ -222,6 +223,7 @@ ms-appx:///Assets/Data/stations.json
 | 最近强调色 | `net-redio-theme-accent-recent` |
 | 唱片颜色与转速 | `net-redio-vinyl-base-color`、`net-redio-vinyl-spin-speed` |
 | 唱臂与电平开关 | `net-redio-show-tonearm`、`net-redio-show-spectrum` |
+| 唱臂底座水平位置 | `net-redio-tonearm-base-x` |
 | 收藏 | `net-redio-favorite-station-ids-v1`，JSON 字符串数组 |
 | 收听历史 | `net-redio-listen-history-v1`，JSON 数组 |
 
