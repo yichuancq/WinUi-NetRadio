@@ -77,7 +77,7 @@ flowchart LR
 - `CountryOption`、`ContinentGroup`：大洲和国家导航。
 - `ListenHistoryItem`：历史记录及本地显示时间。
 - `ColorOption`、`VinylColorOption`、`SpinSpeedOption`：设置页选项。
-- `CountryNavigationData`：大洲、ISO2 国家代码和中文名称。
+- `CountryNavigationData`：依据 WorldStats 国家目录整理的大洲、ISO2 代码和中文名称，未知代码自动进入“其他”。
 
 ## 3. 功能模块
 
@@ -86,6 +86,7 @@ flowchart LR
 - 内置 1580 个电台，覆盖 200 个国家，按热度排序。
 - 支持亚洲、欧洲、非洲、北美、中美与加勒比、南美、大洋洲和南极洲导航。
 - 国家使用 ISO2 代码筛选，侧栏可折叠。
+- 导航按 [WorldStats 国家目录](https://worldstats.org/zh-cn/countries)整理为非洲 59、美洲 56、南极洲 5、亚洲 50、欧洲 53、大洋洲 27，共 250 个国家、地区及其他实体；未收录代码动态归入“其他”。
 - 加载清单后按国家代码统计电台数量，在侧栏国家项右上角以小圆点徽章显示（超过 99 显示 99+，0 个不显示）。
 - 所有电台、国家和搜索结果最多显示 200 条；收藏列表完整展示，不截断。
 - 电台网格根据可用宽度自动显示一至三列。

@@ -102,7 +102,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<RadioStation> Stations { get; } = new();
     public ObservableCollection<ListenHistoryItem> History { get; } = new();
     public ObservableCollection<ColorOption> RecentAccents { get; } = new();
-    public IReadOnlyList<ContinentGroup> Continents { get; } = CountryNavigationData.Create();
+    public IReadOnlyList<ContinentGroup> Continents { get; private set; } = CountryNavigationData.Create();
     public IReadOnlyList<ColorOption> AccentPalette { get; }
     public IReadOnlyList<VinylColorOption> VinylColors { get; }
     public IReadOnlyList<SpinSpeedOption> SpeedOptions { get; }
@@ -404,7 +404,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>按 ISO2 国家代码汇总电台数量，供侧栏国家项右上角徽章显示。</summary>
+    /// <summary>按 ISO2 国家代码汇总数量；网站未收录的代码会进入动态“其他”分组。</summary>
     private void UpdateCountryStationCounts()
     {
         var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -414,6 +414,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             counts.TryGetValue(station.CountryCode, out var count);
             counts[station.CountryCode] = count + 1;
         }
+
+        // 目录只在加载完成后重建一次导航；正常 250 项已分类，有未知代码时才追加“其他”。
+        Continents = CountryNavigationData.Create(counts.Keys);
+        OnPropertyChanged(nameof(Continents));
+        OnPropertyChanged(nameof(SectionTitle));
+        UpdateCountrySelection();
 
         foreach (var country in Continents.SelectMany(group => group.Countries))
         {

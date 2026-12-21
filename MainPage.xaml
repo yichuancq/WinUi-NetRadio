@@ -35,7 +35,7 @@
             <!-- 品牌区固定在顶部，不随国家列表滚动。 -->
             <StackPanel Margin="18,18,18,20" Orientation="Horizontal" Spacing="12">
                 <Border Width="42" Height="42" CornerRadius="12" Background="{ThemeResource AccentSoftBrush}">
-                    <Image Source="ms-appx:///Assets/NetRadioLogo.png" Stretch="Uniform" Margin="5" />
+                    <Image Source="ms-appx:///Assets/cat.png" Stretch="Uniform" Margin="5" />
                 </Border>
                 <StackPanel VerticalAlignment="Center" Spacing="2">
                     <TextBlock Text="NetRadio" FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" />

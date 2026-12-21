@@ -15,7 +15,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-
   <ItemGroup>
     <Content Include="Assets\SplashScreen.scale-200.png" />
     <Content Include="Assets\LockScreenLogo.scale-200.png" />
@@ -26,7 +25,8 @@
     <Content Include="Assets\StoreLogo.png" />
     <Content Include="Assets\AppIcon.ico" />
     <Content Include="Assets\Wide310x150Logo.scale-200.png" />
-    <Content Include="Assets\NetRadioLogo.png" />
+    <!-- 侧栏品牌 Logo 使用 Assets\cat.png，并随应用包一起发布。 -->
+    <Content Include="Assets\cat.png" />
     <!-- 内置电台目录随 MSIX 打包，运行时通过 ms-appx:///Assets/Data/stations.json 读取。 -->
     <Content Include="Assets\Data\stations.json" />
   </ItemGroup>
@@ -41,7 +41,7 @@
     package has not yet been restored.
   -->
   <ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
-    <ProjectCapability Include="Msix"/>
+    <ProjectCapability Include="Msix" />
   </ItemGroup>
 
   <!--
