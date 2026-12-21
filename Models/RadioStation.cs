@@ -78,6 +78,8 @@ public sealed class RadioStation : ObservableObject
     }
 
     public string FavoriteGlyph => IsFavorite ? "\uE735" : "\uE734";
+    // 序号在卡片中使用独立的强调色 Run，名称仍保持正常文本颜色。
+    public string DisplayIndexText => $"{DisplayIndex}. ";
     public string DisplayName => $"{DisplayIndex}. {Name}";
     public string Monogram => string.IsNullOrWhiteSpace(Name) ? "R" : Name.Trim()[0].ToString().ToUpperInvariant();
     public string GenreLine => Genre.Replace('|', '·').Trim();

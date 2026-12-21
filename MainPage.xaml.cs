@@ -383,7 +383,77 @@ public sealed partial class MainPage : Page
         var columns = availableWidth >= 880 ? 3 : availableWidth >= 570 ? 2 : 1;
         panel.MaximumRowsOrColumns = columns;
         panel.ItemWidth = Math.Max(250, availableWidth / columns);
-        panel.ItemHeight = 112;
+        panel.ItemHeight = 88;
+    }
+
+    /// <summary>对应参考项目 .card:hover：背景、描边在 150ms 内过渡，卡片向上移动 2px。</summary>
+    private void StationCard_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if (sender is Grid card) SetStationCardHovered(card, true);
+    }
+
+    private void StationCard_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        if (sender is Grid card) SetStationCardHovered(card, false);
+    }
+
+    private static void SetStationCardHovered(Grid card, bool hovered)
+    {
+        if (card.FindName("CardHoverLayer") is Border background)
+        {
+            AnimateCardValue(background, "Opacity", hovered ? 1 : 0, 150);
+        }
+
+        if (card.FindName("CardHoverBorder") is Border border)
+        {
+            AnimateCardValue(border, "Opacity", hovered ? 1 : 0, 150);
+        }
+
+        if (card.RenderTransform is TranslateTransform translate)
+        {
+            AnimateCardValue(translate, "Y", hovered ? -2 : 0, 150);
+        }
+    }
+
+    /// <summary>收藏按钮保留参考样式的 120ms 悬停放大和背景反馈。</summary>
+    private void Favorite_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if (sender is Button button) SetFavoriteHovered(button, true);
+    }
+
+    private void Favorite_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        if (sender is Button button) SetFavoriteHovered(button, false);
+    }
+
+    private static void SetFavoriteHovered(Button button, bool hovered)
+    {
+        if (button.Content is Grid content && content.FindName("FavoriteHoverLayer") is Border hoverLayer)
+        {
+            AnimateCardValue(hoverLayer, "Opacity", hovered ? 1 : 0, 120);
+        }
+
+        if (button.RenderTransform is ScaleTransform scale)
+        {
+            AnimateCardValue(scale, "ScaleX", hovered ? 1.06 : 1, 120);
+            AnimateCardValue(scale, "ScaleY", hovered ? 1.06 : 1, 120);
+        }
+    }
+
+    /// <summary>为模板内的画刷透明度和变换创建短动画，避免悬停状态突变。</summary>
+    private static void AnimateCardValue(DependencyObject target, string propertyPath, double to, int milliseconds)
+    {
+        var animation = new DoubleAnimation
+        {
+            To = to,
+            Duration = TimeSpan.FromMilliseconds(milliseconds),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        };
+        Storyboard.SetTarget(animation, target);
+        Storyboard.SetTargetProperty(animation, propertyPath);
+        var storyboard = new Storyboard();
+        storyboard.Children.Add(animation);
+        storyboard.Begin();
     }
 
     private void Favorite_Click(object sender, RoutedEventArgs e)

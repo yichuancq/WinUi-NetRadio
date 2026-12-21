@@ -426,9 +426,14 @@
                     Background="Transparent"
                     ScrollViewer.VerticalScrollBarVisibility="Auto"
                     Visibility="{x:Bind ViewModel.HasVisibleStations, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <!-- 关闭 GridViewItem 自带的灰色悬停层，改由卡片模板呈现参考项目的悬停效果。 -->
+                    <GridView.Resources>
+                        <SolidColorBrush x:Key="GridViewItemBackgroundPointerOver" Color="Transparent" />
+                        <SolidColorBrush x:Key="GridViewItemBackgroundPressed" Color="Transparent" />
+                    </GridView.Resources>
                     <GridView.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <ItemsWrapGrid Orientation="Horizontal" ItemHeight="112" />
+                            <ItemsWrapGrid Orientation="Horizontal" ItemHeight="88" />
                         </ItemsPanelTemplate>
                     </GridView.ItemsPanel>
                     <GridView.ItemContainerStyle>
@@ -444,34 +449,59 @@
                     </GridView.ItemContainerStyle>
                     <GridView.ItemTemplate>
                             <DataTemplate x:DataType="models:RadioStation">
-                                <Grid MinHeight="102" Margin="0,0,10,10" ToolTipService.ToolTip="{x:Bind Name}">
-                                    <Border Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource BorderBrush}" BorderThickness="1" CornerRadius="10" />
-                                    <Grid Margin="12">
+                                <!-- 尺寸对应 .card：8px 内边距、8px 圆角、右侧为收藏按钮预留 36px。 -->
+                                <Grid
+                                    x:Name="StationCard"
+                                    Height="80"
+                                    Margin="0,0,8,8"
+                                    ToolTipService.ToolTip="{x:Bind Name}"
+                                    PointerEntered="StationCard_PointerEntered"
+                                    PointerExited="StationCard_PointerExited"
+                                    RenderTransformOrigin="0.5,0.5">
+                                    <Grid.RenderTransform>
+                                        <TranslateTransform x:Name="CardTranslate" Y="0" />
+                                    </Grid.RenderTransform>
+                                    <Border Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" />
+                                    <!-- 悬停覆盖层只参与绘制，不拦截卡片点击；Opacity 动画对应 CSS 的 0.15s 过渡。 -->
+                                    <Border x:Name="CardHoverLayer" Background="{ThemeResource CardHoverBrush}" CornerRadius="8" Opacity="0" IsHitTestVisible="False" />
+                                    <Grid Margin="8,8,36,8">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="50" />
+                                            <ColumnDefinition Width="40" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <Grid Width="48" Height="64" VerticalAlignment="Top">
-                                            <Border Height="48" VerticalAlignment="Top" Background="{ThemeResource SubtleBrush}" CornerRadius="7">
+                                        <!-- 与参考 .card-avatar 一致：40×40、6px 圆角，HLS 与音频使用各自渐变。 -->
+                                        <Border Width="40" Height="40" VerticalAlignment="Top" Background="{ThemeResource CardAvatarAudioBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="6">
+                                            <Grid>
+                                                <Border Background="{ThemeResource CardAvatarHlsBrush}" CornerRadius="6" Visibility="{x:Bind IsHls, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                                                 <TextBlock Text="{x:Bind Monogram}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{ThemeResource AccentBrush}" />
-                                            </Border>
-                                            <Image Height="48" VerticalAlignment="Top" Source="{x:Bind ArtworkImage}" Stretch="UniformToFill" />
-                                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,34,3,0" Padding="4,1" CornerRadius="3" Background="#B0000000">
-                                                <TextBlock Text="LIVE" FontSize="7" FontWeight="Bold" Foreground="{ThemeResource WhiteBrush}" />
-                                            </Border>
-                                        </Grid>
-                                        <StackPanel Grid.Column="1" Margin="10,0,22,0" VerticalAlignment="Top" Spacing="3">
-                                            <TextBlock Text="{x:Bind DisplayName}" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" TextTrimming="CharacterEllipsis" MaxLines="2" TextWrapping="Wrap" />
+                                                <Border CornerRadius="6">
+                                                    <Border.Background>
+                                                        <ImageBrush ImageSource="{x:Bind ArtworkImage}" Stretch="UniformToFill" />
+                                                    </Border.Background>
+                                                </Border>
+                                                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,2" Padding="3,1" CornerRadius="3" Background="#99000000">
+                                                    <TextBlock Text="LIVE" FontSize="7" FontWeight="Bold" Foreground="{ThemeResource WhiteBrush}" LineHeight="7" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="10,0,0,0" Padding="0,0,0,2" VerticalAlignment="Top" Spacing="2">
+                                            <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource CardTextBrush}" LineHeight="15" TextTrimming="WordEllipsis" MaxLines="2" TextWrapping="Wrap">
+                                                <Run Text="{x:Bind DisplayIndexText}" Foreground="{ThemeResource AccentBrush}" FontWeight="Bold" />
+                                                <Run Text="{x:Bind Name}" />
+                                            </TextBlock>
                                             <TextBlock Text="{x:Bind ProviderLine}" FontSize="9" FontWeight="SemiBold" Foreground="{ThemeResource AccentBrush}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{x:Bind DetailLine}" FontSize="10" Foreground="{ThemeResource MutedTextBrush}" TextTrimming="CharacterEllipsis" MaxLines="2" TextWrapping="Wrap" />
+                                            <TextBlock Text="{x:Bind DetailLine}" FontSize="10" Foreground="{ThemeResource CardMutedTextBrush}" LineHeight="13" TextTrimming="WordEllipsis" MaxLines="2" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Grid>
+                                    <Border x:Name="CardHoverBorder" BorderBrush="{ThemeResource AccentBorderBrush}" BorderThickness="1" CornerRadius="8" Opacity="0" IsHitTestVisible="False" />
                                     <!-- 收藏按钮独立处理点击，不依赖卡片选台事件。 -->
                                     <Button
                                         Click="Favorite_Click"
                                         Tag="{Binding}"
-                                        Width="28"
-                                        Height="28"
+                                        PointerEntered="Favorite_PointerEntered"
+                                        PointerExited="Favorite_PointerExited"
+                                        Width="26"
+                                        Height="26"
                                         Margin="0,6,6,0"
                                         Padding="0"
                                         HorizontalAlignment="Right"
@@ -479,17 +509,24 @@
                                         Background="Transparent"
                                         BorderThickness="0"
                                         CornerRadius="6"
-                                        ToolTipService.ToolTip="添加或取消收藏">
+                                        ToolTipService.ToolTip="添加或取消收藏"
+                                        RenderTransformOrigin="0.5,0.5">
+                                        <Button.RenderTransform>
+                                            <ScaleTransform ScaleX="1" ScaleY="1" />
+                                        </Button.RenderTransform>
                                         <Grid>
-                                            <FontIcon Glyph="&#xE734;" FontSize="14" Foreground="{ThemeResource MutedTextBrush}" />
-                                            <FontIcon Glyph="&#xE735;" FontSize="14" Foreground="{ThemeResource StarBrush}" Visibility="{x:Bind IsFavorite, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            <Border Background="{ThemeResource CardFavoriteBackgroundBrush}" CornerRadius="6" />
+                                            <Border Background="{ThemeResource CardFavoriteActiveBackgroundBrush}" CornerRadius="6" Visibility="{x:Bind IsFavorite, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            <Border x:Name="FavoriteHoverLayer" Background="{ThemeResource CardFavoriteHoverBackgroundBrush}" CornerRadius="6" Opacity="0" />
+                                            <FontIcon Glyph="&#xE734;" FontSize="14" Foreground="{ThemeResource CardFavoriteGlyphBrush}" />
+                                            <FontIcon Glyph="&#xE735;" FontSize="14" Foreground="{ThemeResource CardFavoriteActiveGlyphBrush}" Visibility="{x:Bind IsFavorite, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                                         </Grid>
                                     </Button>
                                     <!-- 当前电台的高亮描边不响应鼠标，避免遮挡卡片点击。 -->
                                     <Border
                                         BorderBrush="{ThemeResource AccentBrush}"
                                         BorderThickness="2"
-                                        CornerRadius="10"
+                                        CornerRadius="8"
                                         IsHitTestVisible="False"
                                         Visibility="{x:Bind IsCurrent, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                                 </Grid>

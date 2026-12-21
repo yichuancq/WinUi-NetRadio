@@ -16,8 +16,24 @@
                     <SolidColorBrush x:Key="CanvasBrush" Color="#F3F6FA" />
                     <SolidColorBrush x:Key="SidebarBrush" Color="#FAFBFD" />
                     <SolidColorBrush x:Key="RootBrush" Color="#F7F9FC" />
-                    <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="CardHoverBrush" Color="#EEF3F9" />
+                    <SolidColorBrush x:Key="CardBrush" Color="#E8ECF4" />
+                    <SolidColorBrush x:Key="CardHoverBrush" Color="#DDE3EE" />
+                    <SolidColorBrush x:Key="CardBorderBrush" Color="#1A000000" />
+                    <SolidColorBrush x:Key="CardTextBrush" Color="#14161C" />
+                    <SolidColorBrush x:Key="CardMutedTextBrush" Color="#5C6470" />
+                    <SolidColorBrush x:Key="CardFavoriteBackgroundBrush" Color="#A6FFFFFF" />
+                    <SolidColorBrush x:Key="CardFavoriteHoverBackgroundBrush" Color="#E6FFFFFF" />
+                    <SolidColorBrush x:Key="CardFavoriteActiveBackgroundBrush" Color="#A6FFFFFF" />
+                    <SolidColorBrush x:Key="CardFavoriteGlyphBrush" Color="#3D4A5C" />
+                    <SolidColorBrush x:Key="CardFavoriteActiveGlyphBrush" Color="#C2410C" />
+                    <LinearGradientBrush x:Key="CardAvatarHlsBrush" StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#B8CEF0" Offset="0" />
+                        <GradientStop Color="#9EB6DC" Offset="1" />
+                    </LinearGradientBrush>
+                    <LinearGradientBrush x:Key="CardAvatarAudioBrush" StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#D4C8EC" Offset="0" />
+                        <GradientStop Color="#BFB0DF" Offset="1" />
+                    </LinearGradientBrush>
                     <SolidColorBrush x:Key="BorderBrush" Color="#DEE5EF" />
                     <SolidColorBrush x:Key="TextBrush" Color="#172033" />
                     <SolidColorBrush x:Key="MutedTextBrush" Color="#64748B" />
@@ -30,8 +46,24 @@
                     <SolidColorBrush x:Key="CanvasBrush" Color="#0D111A" />
                     <SolidColorBrush x:Key="SidebarBrush" Color="#111722" />
                     <SolidColorBrush x:Key="RootBrush" Color="#141923" />
-                    <SolidColorBrush x:Key="CardBrush" Color="#1B2230" />
-                    <SolidColorBrush x:Key="CardHoverBrush" Color="#232C3B" />
+                    <SolidColorBrush x:Key="CardBrush" Color="#1A1D26" />
+                    <SolidColorBrush x:Key="CardHoverBrush" Color="#22262F" />
+                    <SolidColorBrush x:Key="CardBorderBrush" Color="#0FFFFFFF" />
+                    <SolidColorBrush x:Key="CardTextBrush" Color="#F0F2F5" />
+                    <SolidColorBrush x:Key="CardMutedTextBrush" Color="#8B919D" />
+                    <SolidColorBrush x:Key="CardFavoriteBackgroundBrush" Color="#73000000" />
+                    <SolidColorBrush x:Key="CardFavoriteHoverBackgroundBrush" Color="#A6000000" />
+                    <SolidColorBrush x:Key="CardFavoriteActiveBackgroundBrush" Color="#8C000000" />
+                    <SolidColorBrush x:Key="CardFavoriteGlyphBrush" Color="#D9FFFFFF" />
+                    <SolidColorBrush x:Key="CardFavoriteActiveGlyphBrush" Color="#FFB020" />
+                    <LinearGradientBrush x:Key="CardAvatarHlsBrush" StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#1E3A5F" Offset="0" />
+                        <GradientStop Color="#12141A" Offset="1" />
+                    </LinearGradientBrush>
+                    <LinearGradientBrush x:Key="CardAvatarAudioBrush" StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#3D2A5F" Offset="0" />
+                        <GradientStop Color="#12141A" Offset="1" />
+                    </LinearGradientBrush>
                     <SolidColorBrush x:Key="BorderBrush" Color="#2A3342" />
                     <SolidColorBrush x:Key="TextBrush" Color="#F2F5F9" />
                     <SolidColorBrush x:Key="MutedTextBrush" Color="#94A3B8" />
