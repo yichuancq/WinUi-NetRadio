@@ -13,6 +13,8 @@
             <!-- 明暗主题分别提供界面基础色；切换主题时由 WinUI 自动重新解析 ThemeResource。 -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
+                    <!-- 浅色模式保留头像原来的透明底衬。 -->
+                    <SolidColorBrush x:Key="BrandLogoBackdropBrush" Color="Transparent" />
                     <SolidColorBrush x:Key="CanvasBrush" Color="#F3F6FA" />
                     <SolidColorBrush x:Key="SidebarBrush" Color="#FAFBFD" />
                     <SolidColorBrush x:Key="RootBrush" Color="#F7F9FC" />
@@ -43,6 +45,8 @@
                     <SolidColorBrush x:Key="DiscMetalBrush" Color="#D9DEE7" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
+                    <!-- cat.png 是深色透明线条，暗色模式使用暖白底衬提高辨识度。 -->
+                    <SolidColorBrush x:Key="BrandLogoBackdropBrush" Color="#FFF7ED" />
                     <SolidColorBrush x:Key="CanvasBrush" Color="#0D111A" />
                     <SolidColorBrush x:Key="SidebarBrush" Color="#111722" />
                     <SolidColorBrush x:Key="RootBrush" Color="#141923" />
