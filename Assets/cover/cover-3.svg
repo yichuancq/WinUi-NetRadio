@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320">
+  <defs>
+	<linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6a56f"/><stop offset=".55" stop-color="#d85e69"/><stop offset="1" stop-color="#4b3568"/></linearGradient>
+	<linearGradient id="hills" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#362c58"/><stop offset="1" stop-color="#1d2747"/></linearGradient>
+  </defs>
+  <rect width="480" height="320" fill="url(#sunset)"/>
+  <circle cx="245" cy="135" r="67" fill="#ffd69b" opacity=".92"/>
+  <path d="M0 220 C75 186 113 204 169 221 C232 241 296 184 359 208 C411 228 447 208 480 194 V320 H0Z" fill="#674264"/>
+  <path d="M0 250 C76 216 122 236 183 251 C252 269 312 216 373 232 C422 246 455 230 480 222 V320 H0Z" fill="url(#hills)"/>
+  <path d="M0 278 C90 251 154 281 226 278 C311 275 379 249 480 267" fill="none" stroke="#f6b982" stroke-width="4" opacity=".85"/>
+  <path d="M66 160 Q98 142 130 160 M350 157 Q382 139 414 157" fill="none" stroke="#663b60" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+</svg>

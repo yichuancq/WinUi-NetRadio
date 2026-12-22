@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Foundation;
 using Windows.UI;
 using WinUi_NetRadio.Data;
@@ -38,6 +39,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _customAccentHex;
     private string _vinylColorId;
     private string _vinylSpinSpeed;
+    private string _coverId;
     private RadioStation? _currentStation;
     private bool _isCatalogLoading;
     private bool _isPlaying;
@@ -59,6 +61,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         _vinylColorId = _state.GetString("net-redio-vinyl-base-color", "black");
         _vinylSpinSpeed = _state.GetString("net-redio-vinyl-spin-speed", "default");
+        _coverId = _state.GetString("net-redio-cover-id", "cover-1");
         _showTonearm = _state.GetBool("net-redio-show-tonearm", true);
         _showSpectrum = _state.GetBool("net-redio-show-spectrum", true);
         _tonearmOrbitAngle = ReadTonearmOffset("net-redio-tonearm-orbit-angle");
@@ -67,6 +70,40 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         foreach (var item in _state.LoadHistory()) History.Add(item);
 
         AccentPalette = PaletteHexes.Select(CreateColorOption).ToList();
+        CoverOptions = new[]
+        {
+            new CoverOption
+            {
+                Id = "cover-1",
+                Label = "封面 1",
+                Description = "经典封面",
+                ImageSource = new BitmapImage(new Uri("ms-appx:///Assets/cover/封面1.png"))
+            },
+            new CoverOption
+            {
+                Id = "cover-2",
+                Label = "午夜回声",
+                Description = "深蓝星夜",
+                ImageSource = new SvgImageSource { UriSource = new Uri("ms-appx:///Assets/cover/cover-2.svg") }
+            },
+            new CoverOption
+            {
+                Id = "cover-3",
+                Label = "日落电波",
+                Description = "暖色余晖",
+                ImageSource = new SvgImageSource { UriSource = new Uri("ms-appx:///Assets/cover/cover-3.svg") }
+            },
+            new CoverOption
+            {
+                Id = "cover-4",
+                Label = "林间漫游",
+                Description = "静谧绿意",
+                ImageSource = new SvgImageSource { UriSource = new Uri("ms-appx:///Assets/cover/cover-4.svg") }
+            }
+        };
+        if (!CoverOptions.Any(option => option.Id == _coverId)) _coverId = "cover-1";
+        UpdateCoverSelections();
+
         VinylColors = new[]
         {
             new VinylColorOption { Id = "black", Label = "黑", Brush = Brush("#2A2D35") },
@@ -104,6 +141,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<ColorOption> RecentAccents { get; } = new();
     public IReadOnlyList<ContinentGroup> Continents { get; private set; } = CountryNavigationData.Create();
     public IReadOnlyList<ColorOption> AccentPalette { get; }
+    public IReadOnlyList<CoverOption> CoverOptions { get; }
     public IReadOnlyList<VinylColorOption> VinylColors { get; }
     public IReadOnlyList<SpinSpeedOption> SpeedOptions { get; }
 
@@ -349,6 +387,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    public string CoverId
+    {
+        get => _coverId;
+        private set
+        {
+            if (!SetProperty(ref _coverId, value)) return;
+            OnPropertyChanged(nameof(SelectedCover));
+        }
+    }
+
+    public CoverOption SelectedCover => CoverOptions.First(option => option.Id == CoverId);
+
     public Brush VinylBrush
     {
         get
@@ -569,6 +619,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         VinylAppearanceChanged?.Invoke();
     }
 
+    public void SelectCover(CoverOption option)
+    {
+        if (!CoverOptions.Contains(option)) return;
+        CoverId = option.Id;
+        _state.SetString("net-redio-cover-id", option.Id);
+        UpdateCoverSelections();
+    }
+
     public void SelectSpinSpeed(SpinSpeedOption option)
     {
         VinylSpinSpeed = option.Id;
@@ -691,6 +749,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void UpdateVinylSelections()
     {
         foreach (var option in VinylColors) option.IsSelected = option.Id == VinylColorId;
+    }
+
+    private void UpdateCoverSelections()
+    {
+        foreach (var option in CoverOptions) option.IsSelected = option.Id == CoverId;
     }
 
     private void UpdateSpeedSelections()

@@ -285,6 +285,7 @@
                 BorderBrush="{ThemeResource BorderBrush}"
                 BorderThickness="0,0,0,1">
                 <Grid>
+                    <Image Source="{x:Bind ViewModel.SelectedCover.ImageSource, Mode=OneWay}" Stretch="UniformToFill" Opacity="0.38" />
                     <!-- 舞台底色随当前电台封面主色轻微变化，无封面主色时回退到主题强调色。 -->
                     <Rectangle Fill="{x:Bind ViewModel.StageTintBrush, Mode=OneWay}" />
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
@@ -560,6 +561,40 @@
             </Grid>
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="28,24,28,30" Spacing="26" MaxWidth="920" HorizontalAlignment="Left">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="封面设置" Style="{StaticResource SectionTitleStyle}" FontSize="15" />
+                        <TextBlock Text="选择喜欢的封面，主界面唱片后方的矩形舞台会同步更新。" Style="{StaticResource SectionDescriptionStyle}" />
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.CoverOptions, Mode=OneWay}" Margin="0,6,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:CoverOption">
+                                    <Button Click="Cover_Click" Tag="{Binding}" Width="190" Height="170" Margin="0,0,10,10" Padding="6" Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource BorderBrush}" BorderThickness="1" CornerRadius="12" AutomationProperties.Name="{x:Bind Label}">
+                                        <Grid RowSpacing="7">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="112" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <Border CornerRadius="8" Background="{ThemeResource StageBrush}">
+                                                <Image Source="{x:Bind ImageSource}" Stretch="UniformToFill" />
+                                            </Border>
+                                            <Border Grid.Row="1" Margin="2,0" HorizontalAlignment="Stretch">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                                                    <StackPanel Width="132" Spacing="2">
+                                                        <TextBlock Text="{x:Bind Label}" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" />
+                                                        <TextBlock Text="{x:Bind Description}" FontSize="10" Foreground="{ThemeResource MutedTextBrush}" />
+                                                    </StackPanel>
+                                                    <FontIcon Glyph="&#xE73E;" FontSize="15" Foreground="{ThemeResource AccentBrush}" Visibility="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Grid.RowSpan="2" BorderBrush="{ThemeResource AccentBrush}" BorderThickness="2" CornerRadius="11" IsHitTestVisible="False" Visibility="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                     <!-- 主题色包含最近使用记录和完整色板。 -->
                     <StackPanel Spacing="8">
                         <TextBlock Text="主题色" Style="{StaticResource SectionTitleStyle}" FontSize="15" />

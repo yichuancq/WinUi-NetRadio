@@ -471,6 +471,11 @@ public sealed partial class MainPage : Page
         if (sender is Button { Tag: VinylColorOption color }) ViewModel.SelectVinylColor(color);
     }
 
+    private void Cover_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: CoverOption cover }) ViewModel.SelectCover(cover);
+    }
+
     private void SpinSpeed_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: SpinSpeedOption speed }) ViewModel.SelectSpinSpeed(speed);

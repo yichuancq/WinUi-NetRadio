@@ -16,6 +16,12 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Content Remove="Assets\cover\cover-2.svg" />
+    <Content Remove="Assets\cover\cover-3.svg" />
+    <Content Remove="Assets\cover\cover-4.svg" />
+    <Content Remove="Assets\cover\封面1.png" />
+  </ItemGroup>
+  <ItemGroup>
     <Content Include="Assets\SplashScreen.scale-200.png" />
     <Content Include="Assets\LockScreenLogo.scale-200.png" />
     <Content Include="Assets\Square150x150Logo.scale-200.png" />
@@ -25,6 +31,10 @@
     <Content Include="Assets\StoreLogo.png" />
     <Content Include="Assets\AppIcon.ico" />
     <Content Include="Assets\Wide310x150Logo.scale-200.png" />
+    <Content Include="Assets\cover\封面1.png" />
+    <Content Include="Assets\cover\cover-2.svg" />
+    <Content Include="Assets\cover\cover-3.svg" />
+    <Content Include="Assets\cover\cover-4.svg" />
     <!-- 侧栏品牌 Logo 使用 Assets\cat.png，并随应用包一起发布。 -->
     <Content Include="Assets\cat.png" />
     <!-- 内置电台目录随 MSIX 打包，运行时通过 ms-appx:///Assets/Data/stations.json 读取。 -->
